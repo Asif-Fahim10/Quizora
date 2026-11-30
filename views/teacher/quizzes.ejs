@@ -1,0 +1,43 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div><h1>Quizzes</h1><p>Create, schedule and track every quiz you've made.</p></div>
+  <a class="btn btn-primary" href="/teacher/quizzes/new"><i class="ri-add-line"></i> New quiz</a>
+</div>
+
+<div class="tabs">
+  <% [['all','All','ri-apps-line'],['live','Live','ri-broadcast-line'],['upcoming','Upcoming','ri-calendar-event-line'],['draft','Drafts','ri-draft-line'],['ended','Ended','ri-history-line'],['closed','Closed','ri-lock-line']].forEach(([k, label, icon]) => { %>
+    <a href="?status=<%= k %>" class="<%= filter === k ? 'active' : '' %>"><i class="<%= icon %>"></i> <%= label %> <span class="n"><%= counts[k] %></span></a>
+  <% }) %>
+</div>
+
+<% if (!quizzes.length) { %>
+  <div class="card"><div class="empty"><div class="ei"><i class="ri-file-add-line"></i></div><h3>No quizzes here</h3><p>Create a quiz, add questions, then publish it to a class.</p><a class="btn btn-primary" href="/teacher/quizzes/new"><i class="ri-add-line"></i> New quiz</a></div></div>
+<% } else { %>
+  <div class="grid grid-auto stagger">
+    <% quizzes.forEach(q => { const p = q.members ? Math.round(q.submitted / q.members * 100) : 0; %>
+      <div class="card quiz-card c-<%= q.color %>">
+        <div class="row-between"><span class="pill"><i class="ri-team-line"></i> <%= q.class_name %></span><%- include('../partials/state_pill', { st: q.state }) %></div>
+        <a class="qc-title" href="/teacher/quizzes/<%= q.id %>/questions"><%= q.title %></a>
+        <div class="qc-meta">
+          <span><i class="ri-question-line"></i> <%= q.question_count %> questions</span>
+          <span><i class="ri-timer-line"></i> <%= q.time_limit_minutes ? q.time_limit_minutes + ' min' : 'No limit' %></span>
+          <% if (q.start_time) { %><span><i class="ri-play-circle-line"></i> <%= h.fmtDate(q.start_time) %></span><% } %>
+          <% if (q.end_time) { %><span><i class="ri-flag-2-line"></i> <%= h.fmtDate(q.end_time) %></span><% } %>
+        </div>
+        <% if (q.status !== 'draft') { %>
+          <div><div class="row-between small mb-1"><span class="muted">Submitted</span><b><%= q.submitted %>/<%= q.members %></b></div><div class="progress"><span style="width:<%= p %>%"></span></div></div>
+        <% } %>
+        <div class="qc-foot">
+          <div class="row" style="gap:.4rem">
+            <a class="btn btn-ghost btn-sm" href="/teacher/quizzes/<%= q.id %>/questions"><i class="ri-edit-line"></i> Edit</a>
+            <a class="btn btn-ghost btn-sm" href="/teacher/quizzes/<%= q.id %>/results"><i class="ri-bar-chart-box-line"></i> Results</a>
+          </div>
+          <% if (q.status === 'draft') { %>
+            <form method="post" action="/teacher/quizzes/<%= q.id %>/status"><input type="hidden" name="action" value="publish"><input type="hidden" name="back" value="/teacher/quizzes"><button class="btn btn-primary btn-sm"><i class="ri-rocket-line"></i> Publish</button></form>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,14 @@
+<%- include('../partials/auth_top', { artTitle: 'Forgot your password?<br>No worries.', artText: "We'll send a 6-digit code to your email so you can set a new one." }) %>
+<h1>Reset password 🔑</h1>
+<p class="sub">Enter your account email and we'll send you a reset code.</p>
+<% if (error) { %><div class="alert alert-error"><i class="ri-error-warning-line"></i><span><%= error %></span></div><% } %>
+<form method="post" action="/forgot">
+  <div class="field">
+    <label for="email">Email</label>
+    <div class="input-icon"><i class="ri-mail-line"></i><input id="email" type="email" name="email" value="<%= email %>" placeholder="you@example.com" required autofocus></div>
+  </div>
+  <button class="btn btn-primary btn-lg btn-block" type="submit"><i class="ri-send-plane-line"></i> Send code</button>
+</form>
+<p class="auth-foot"><a href="/login" class="bold"><i class="ri-arrow-left-line"></i> Back to log in</a></p>
+<p class="hint" style="text-align:center">Can't receive email? Ask your teacher to reset your password from the Users page.</p>
+<%- include('../partials/auth_bottom') %>

@@ -1,0 +1,20 @@
+<%- include('../partials/top') %>
+<div class="page-head"><div><h1>Quizzes</h1><p>Everything from your classes, sorted by what needs doing first.</p></div></div>
+
+<div class="tabs">
+  <a href="?tab=todo" class="<%= tab === 'todo' ? 'active' : '' %>"><i class="ri-fire-line"></i> To do <span class="n"><%= counts.todo %></span></a>
+  <a href="?tab=upcoming" class="<%= tab === 'upcoming' ? 'active' : '' %>"><i class="ri-calendar-event-line"></i> Upcoming <span class="n"><%= counts.upcoming %></span></a>
+  <a href="?tab=done" class="<%= tab === 'done' ? 'active' : '' %>"><i class="ri-checkbox-circle-line"></i> Completed <span class="n"><%= counts.done %></span></a>
+  <a href="?tab=missed" class="<%= tab === 'missed' ? 'active' : '' %>"><i class="ri-close-circle-line"></i> Missed <span class="n"><%= counts.missed %></span></a>
+</div>
+
+<% if (!quizzes.length) { %>
+  <div class="card"><div class="empty">
+    <div class="ei"><i class="<%= { todo: 'ri-cup-line', upcoming: 'ri-calendar-line', done: 'ri-file-list-line', missed: 'ri-emotion-happy-line' }[tab] %>"></i></div>
+    <h3><%= { todo: 'Nothing to do right now', upcoming: 'Nothing scheduled', done: 'No completed quizzes yet', missed: "You haven't missed anything 🎉" }[tab] %></h3>
+    <% if (tab === 'todo') { %><p>New quizzes from your classes will appear here — you'll get a notification too.</p><% } %>
+  </div></div>
+<% } else { %>
+  <div class="grid grid-auto stagger"><% quizzes.forEach(q => { %><%- include('../partials/quiz_card', { q }) %><% }) %></div>
+<% } %>
+<%- include('../partials/bottom') %>

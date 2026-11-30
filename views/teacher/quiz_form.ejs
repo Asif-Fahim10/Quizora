@@ -1,0 +1,80 @@
+<%- include('../partials/top') %>
+<div class="breadcrumb"><a href="/teacher/quizzes">Quizzes</a><i class="ri-arrow-right-s-line"></i><span><%= isNew ? 'New quiz' : quiz.title %></span></div>
+<div class="page-head"><div><h1><%= isNew ? 'Create a quiz' : 'Quiz settings' %></h1><p>Set the schedule, deadline and rules. You'll add questions next.</p></div></div>
+
+<% if (error) { %><div class="alert alert-error"><i class="ri-error-warning-line"></i><span><%= error %></span></div><% } %>
+
+<form method="post" action="<%= isNew ? '/teacher/quizzes' : '/teacher/quizzes/' + quiz.id + '/edit' %>">
+  <div class="grid grid-2" style="align-items:start">
+    <div class="stack">
+      <div class="card">
+        <div class="card-head"><h3><i class="ri-file-text-line"></i> Basics</h3></div>
+        <div class="field"><label>Class</label>
+          <select name="class_id" required>
+            <% classes.forEach(c => { %><option value="<%= c.id %>" <%= Number(quiz.class_id) === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %>
+          </select>
+        </div>
+        <div class="field"><label>Title</label><input name="title" value="<%= quiz.title || '' %>" placeholder="e.g. Chapter 3 — Motion" required maxlength="150"></div>
+        <div class="field mb-0"><label>Instructions <span class="muted">(shown before starting)</span></label><textarea name="description" rows="4" placeholder="e.g. Answer all questions. Calculators allowed."><%= quiz.description || '' %></textarea></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3><i class="ri-calendar-schedule-line"></i> Schedule &amp; deadline</h3></div>
+        <div class="grid grid-2" style="gap:0 1rem">
+          <div class="field"><label>Opens at</label><input type="datetime-local" name="start_time" value="<%= h.toInputDT(quiz.start_time) %>"><span class="hint">Empty = opens as soon as you publish</span></div>
+          <div class="field"><label>Deadline</label><input type="datetime-local" name="end_time" value="<%= h.toInputDT(quiz.end_time) %>"><span class="hint">Empty = no deadline</span></div>
+        </div>
+        <div class="field"><label>Time limit (minutes)</label>
+          <input type="number" name="time_limit_minutes" min="0" max="600" value="<%= quiz.time_limit_minutes || '' %>" placeholder="e.g. 30 — empty for no limit">
+          <div class="row wrap mt-1" style="gap:.35rem">
+            <% [10, 15, 20, 30, 45, 60, 90].forEach(m => { %><button type="button" class="btn btn-ghost btn-sm" data-set-input="time_limit_minutes" data-value="<%= m %>"><%= m %>m</button><% }) %>
+          </div>
+        </div>
+        <label class="switch"><span><span class="t">Allow late submissions</span><br><span class="d">Students can still submit after the deadline — marked as late.</span></span><input type="checkbox" name="allow_late" value="1" <%= quiz.allow_late ? 'checked' : '' %>></label>
+        <p class="hint mb-0 mt-1"><i class="ri-notification-3-line"></i> Students get reminders 1 hour and 10 minutes before it opens, an alert when it goes live, and a warning 1 hour before the deadline.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-head"><h3><i class="ri-settings-4-line"></i> Rules</h3></div>
+        <div class="grid grid-2" style="gap:0 1rem">
+          <div class="field"><label>Attempts allowed</label>
+            <select name="max_attempts">
+              <% [1, 2, 3, 5, 10, 0].forEach(n => { %><option value="<%= n %>" <%= Number(quiz.max_attempts) === n ? 'selected' : '' %>><%= n === 0 ? 'Unlimited' : n %></option><% }) %>
+            </select>
+          </div>
+          <div class="field"><label>Pass mark (%)</label><input type="number" name="pass_percent" min="0" max="100" value="<%= quiz.pass_percent ?? 40 %>"></div>
+        </div>
+        <div class="field"><label>Negative marking (wrong MCQ answers)</label>
+          <select name="negative_marking">
+            <% [[0, 'None'], [0.25, '−25% of the question\'s points'], [0.5, '−50% of the question\'s points'], [1, '−100% of the question\'s points']].forEach(([v, l]) => { %>
+              <option value="<%= v %>" <%= Number(quiz.negative_marking) === v ? 'selected' : '' %>><%= l %></option>
+            <% }) %>
+          </select>
+        </div>
+        <label class="switch"><span><span class="t">Shuffle questions</span><br><span class="d">Each student gets a different order.</span></span><input type="checkbox" name="shuffle_questions" value="1" <%= quiz.shuffle_questions ? 'checked' : '' %>></label>
+        <label class="switch"><span><span class="t">Shuffle answer options</span><br><span class="d">Mixes up A/B/C/D for each student.</span></span><input type="checkbox" name="shuffle_options" value="1" <%= quiz.shuffle_options ? 'checked' : '' %>></label>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3><i class="ri-eye-line"></i> When can students see results?</h3></div>
+        <div class="stack-sm">
+          <% [['immediately', 'Right after submitting', 'Score and correct answers appear instantly.'], ['after_deadline', 'After the deadline', 'Keeps answers secret until everyone has finished.'], ['manual', 'When I release them', 'You press "Release results" on the results page.']].forEach(([v, t, d]) => { %>
+            <label class="option" style="align-items:flex-start">
+              <input type="radio" name="show_results" value="<%= v %>" <%= quiz.show_results === v ? 'checked' : '' %>>
+              <span class="key"><i class="ri-check-line"></i></span>
+              <span><b><%= t %></b><br><span class="small muted"><%= d %></span></span>
+            </label>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mt-3" style="justify-content:flex-end">
+    <a class="btn btn-ghost" href="<%= isNew ? '/teacher/quizzes' : '/teacher/quizzes/' + quiz.id + '/questions' %>">Cancel</a>
+    <button class="btn btn-primary btn-lg" type="submit"><i class="ri-save-3-line"></i> <%= isNew ? 'Create & add questions' : 'Save settings' %></button>
+  </div>
+</form>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,32 @@
+  </main>
+</div>
+
+<%
+  const _isT = user.role === 'teacher';
+  const _bn = _isT ? [
+    { href: '/teacher/dashboard', icon: 'ri-dashboard-3-line', label: 'Home' },
+    { href: '/teacher/classes', icon: 'ri-team-line', label: 'Classes' },
+    { href: '/teacher/quizzes', icon: 'ri-file-list-3-line', label: 'Quizzes' },
+    { href: '/teacher/grading', icon: 'ri-checkbox-multiple-line', label: 'Grading', count: pendingGrading },
+    { href: '/profile', icon: 'ri-user-3-line', label: 'Profile' },
+  ] : [
+    { href: '/student/dashboard', icon: 'ri-home-5-line', label: 'Home' },
+    { href: '/student/quizzes', icon: 'ri-file-list-3-line', label: 'Quizzes' },
+    { href: '/student/results', icon: 'ri-bar-chart-box-line', label: 'Results' },
+    { href: '/student/leaderboard', icon: 'ri-trophy-line', label: 'Ranks' },
+    { href: '/profile', icon: 'ri-user-3-line', label: 'Profile' },
+  ];
+  const _P = currentPath || '';
+%>
+<nav class="bottom-nav">
+  <% _bn.forEach(n => { const act = _P === n.href || _P.startsWith(n.href + '/'); %>
+    <a href="<%= n.href %>" class="<%= act ? 'active' : '' %>"><i class="<%= n.icon %>"></i><span><%= n.label %></span><% if (n.count) { %><span class="count"><%= n.count %></span><% } %></a>
+  <% }) %>
+</nav>
+
+<div class="toasts" id="toasts"></div>
+<script type="application/json" id="flash-data"><%- h.json(getFlash()) %></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<%- include('../partials/top') %>
+<%
+  const ICONS = { quiz: ['ri-file-list-3-line', '#8b5cf6'], reminder: ['ri-alarm-line', '#3b82f6'], deadline: ['ri-alarm-warning-line', '#f59e0b'],
+    result: ['ri-bar-chart-box-line', '#10b981'], submission: ['ri-inbox-archive-line', '#3b82f6'], grading: ['ri-quill-pen-line', '#f59e0b'],
+    announcement: ['ri-megaphone-line', '#ec4899'], class: ['ri-team-line', '#14b8a6'], info: ['ri-information-line', '#8b5cf6'] };
+%>
+<div class="page-head">
+  <div><h1>Notifications</h1><p>Reminders, deadlines, results and announcements.</p></div>
+  <div class="row wrap">
+    <form method="post" action="/api/notifications/read-all"><button class="btn btn-ghost"><i class="ri-check-double-line"></i> Mark all read</button></form>
+    <form method="post" action="/notifications/clear" data-confirm="Delete all read notifications?"><button class="btn btn-ghost"><i class="ri-delete-bin-line"></i> Clear read</button></form>
+  </div>
+</div>
+<div class="card flush">
+  <% if (!items.length) { %>
+    <div class="empty"><div class="ei"><i class="ri-notification-off-line"></i></div><h3>You're all caught up</h3><p>New alerts will appear here and pop up live.</p></div>
+  <% } %>
+  <% items.forEach(n => { const ic = ICONS[n.type] || ICONS.info; %>
+    <a class="notif <%= n.is_read ? '' : 'unread' %>" href="<%= n.link || '#' %>" data-notif-id="<%= n.id %>">
+      <span class="notif-icon" style="--tone:<%= ic[1] %>"><i class="<%= ic[0] %>"></i></span>
+      <span class="grow"><span class="nt" style="display:block"><%= n.title %></span><% if (n.body) { %><span class="nb" style="display:block"><%= n.body %></span><% } %><span class="nw" style="display:block"><%= h.timeAgo(n.created_at) %></span></span>
+    </a>
+  <% }) %>
+</div>
+<%- include('../partials/bottom') %>

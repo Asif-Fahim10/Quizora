@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<%- include('../partials/head') %>
+</head>
+<body>
+<div style="min-height:100vh;display:grid;place-items:center;padding:1.5rem">
+  <div class="card" style="max-width:460px;width:100%;text-align:center;padding:2.5rem 1.75rem">
+    <div class="empty" style="padding:0">
+      <div class="ei"><i class="<%= code === 404 ? 'ri-compass-3-line' : code === 403 ? 'ri-lock-2-line' : 'ri-bug-line' %>"></i></div>
+    </div>
+    <div class="grad-text" style="font-size:3.2rem;font-weight:800;line-height:1"><%= code %></div>
+    <h2 class="mt-1"><%= title %></h2>
+    <p class="muted"><%= message %></p>
+    <div class="row" style="justify-content:center">
+      <a class="btn btn-ghost" href="javascript:history.back()"><i class="ri-arrow-left-line"></i> Go back</a>
+      <a class="btn btn-primary" href="/"><i class="ri-home-5-line"></i> Home</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

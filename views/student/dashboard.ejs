@@ -1,0 +1,107 @@
+<%- include('../partials/top') %>
+<% const hr = new Date().getHours(); const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'; %>
+
+<section class="hero mb-3">
+  <div class="row-between" style="align-items:center">
+    <div style="max-width:560px">
+      <div class="small" style="opacity:.85;font-weight:700"><%= h.fmtDay(new Date()) %></div>
+      <h1><%= greet %>, <%= user.name.split(' ')[0] %>! ✨</h1>
+      <% if (todo.length) { %>
+        <p>You have <b><%= todo.length %></b> quiz<%= todo.length === 1 ? '' : 'zes' %> to do<%= missed ? ' · ' + missed + ' missed' : '' %>. You've got this 💪</p>
+      <% } else if (next) { %>
+        <p>Next up: <b><%= next.title %></b> (<%= next.class_name %>)</p>
+      <% } else { %>
+        <p>No quizzes waiting. Join a class with a code to get started.</p>
+      <% } %>
+    </div>
+    <% if (next) { %>
+      <div>
+        <div class="small mb-1" style="opacity:.85;font-weight:700">Next quiz starts in</div>
+        <div class="countdown" data-countdown="<%= h.toDate(next.start_time).toISOString() %>">
+          <div class="cd"><b data-d>0</b><small>days</small></div><div class="cd"><b data-h>0</b><small>hrs</small></div><div class="cd"><b data-m>0</b><small>min</small></div><div class="cd"><b data-s>0</b><small>sec</small></div>
+        </div>
+      </div>
+    <% } else if (!todo.length) { %>
+      <a class="btn btn-light" style="background:#fff;color:#4f46e5!important" href="/student/classes"><i class="ri-key-2-line"></i> Join a class</a>
+    <% } %>
+  </div>
+</section>
+
+<div class="grid grid-4 mb-3 stagger">
+  <div class="card stat t-violet"><div class="stat-icon"><i class="ri-checkbox-circle-line"></i></div><div><div class="stat-value"><%= stats.submitted %></div><div class="stat-label">Quizzes done</div></div></div>
+  <div class="card stat t-blue"><div class="stat-icon"><i class="ri-line-chart-line"></i></div><div><div class="stat-value"><%= stats.avg %>%</div><div class="stat-label">Average score</div></div></div>
+  <div class="card stat t-green"><div class="stat-icon"><i class="ri-medal-line"></i></div><div><div class="stat-value"><%= stats.best %>%</div><div class="stat-label">Best score</div></div></div>
+  <div class="card stat t-pink"><div class="stat-icon"><i class="ri-award-line"></i></div><div><div class="stat-value"><%= stats.badges.filter(b => b.earned).length %>/<%= stats.badges.length %></div><div class="stat-label">Badges earned</div></div></div>
+</div>
+
+<div class="card-head"><h2 class="mb-0"><i class="ri-fire-line" style="color:var(--warning)"></i> To do</h2><a class="small bold" href="/student/quizzes">All quizzes</a></div>
+<% if (!todo.length) { %>
+  <div class="card mb-3"><div class="empty" style="padding:1.5rem"><div class="ei"><i class="ri-cup-line"></i></div><h3>All clear!</h3><p class="mb-0">No open quizzes right now. Relax or revise 📚</p></div></div>
+<% } else { %>
+  <div class="grid grid-auto mb-3 stagger"><% todo.forEach(q => { %><%- include('../partials/quiz_card', { q }) %><% }) %></div>
+<% } %>
+
+<div class="grid grid-2 mb-3" style="align-items:start">
+  <div class="card">
+    <div class="card-head"><h3><i class="ri-line-chart-line"></i> My progress</h3><a class="small bold" href="/student/results">Details</a></div>
+    <% if (stats.chart.length) { %><div class="chart-box"><canvas id="progChart"></canvas></div>
+    <% } else { %><div class="empty"><div class="ei"><i class="ri-line-chart-line"></i></div><h3>No scores yet</h3><p>Your progress chart appears after your first graded quiz.</p></div><% } %>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-calendar-event-line"></i> Upcoming</h3><a class="small bold" href="/schedule">Schedule</a></div>
+      <% if (!upcoming.length) { %><p class="muted small mb-0">Nothing scheduled.</p><% } %>
+      <div class="list">
+        <% upcoming.forEach(q => { %>
+          <a class="list-item c-<%= q.color %>" href="/student/quizzes/<%= q.id %>">
+            <span class="li-icon"><i class="ri-calendar-schedule-line"></i></span>
+            <span class="grow"><span class="li-title truncate" style="display:block"><%= q.title %></span><span class="li-sub"><%= q.class_name %> · <%= h.fmtDate(q.start_time) %></span></span>
+            <span class="pill pill-upcoming" data-countdown-text="<%= h.toDate(q.start_time).toISOString() %>"></span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-megaphone-line"></i> Announcements</h3></div>
+      <% if (!announcements.length) { %><p class="muted small mb-0">No announcements.</p><% } %>
+      <div class="list">
+        <% announcements.forEach(a => { %>
+          <a class="list-item c-<%= a.color %>" href="/student/classes/<%= a.class_id %>" style="align-items:flex-start">
+            <span class="li-icon"><i class="ri-megaphone-line"></i></span>
+            <span class="grow"><span class="li-title" style="display:block"><%= a.title %></span><span class="li-sub"><%= a.class_name %> · <%= h.timeAgo(a.created_at) %></span></span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h3><i class="ri-history-line"></i> Recent results</h3><a class="small bold" href="/student/results">All results</a></div>
+  <% if (!recent.length) { %><p class="muted small mb-0">No results yet.</p><% } %>
+  <div class="list">
+    <% recent.forEach(a => { %>
+      <a class="list-item" href="/student/attempts/<%= a.id %>">
+        <div class="ring-score sm <%= h.tone(a.pct) %>" style="--p:<%= a.pct %>"><div><div class="v"><%= a.pct %></div></div></div>
+        <span class="grow"><span class="li-title truncate" style="display:block"><%= a.title %></span><span class="li-sub"><%= a.class_name %> · <%= h.fmtScore(a.score) %>/<%= h.fmtScore(a.max_score) %> · <%= h.timeAgo(a.submitted_at) %></span></span>
+        <span class="pill pill-<%= a.pct >= (a.pass_percent || 40) ? 'good' : 'bad' %>"><%= a.pct >= (a.pass_percent || 40) ? 'Passed' : 'Failed' %></span>
+      </a>
+    <% }) %>
+  </div>
+</div>
+
+<% if (stats.chart.length) { %>
+<script type="application/json" id="progData"><%- h.json(stats.chart) %></script>
+<script src="/vendor/chart/chart.umd.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var d = JSON.parse(document.getElementById('progData').textContent);
+    QZ.chart('progChart', {
+      type: 'line',
+      data: { labels: d.map(function (x) { return x.label; }), datasets: [{ label: 'Score %', data: d.map(function (x) { return x.value; }), fill: true, tension: .35, pointRadius: 5, pointHoverRadius: 7 }] },
+      options: { scales: { y: { min: 0, max: 100, ticks: { callback: function (v) { return v + '%'; } } } } }
+    });
+  });
+</script>
+<% } %>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline · Quizora</title>
+<meta name="theme-color" content="#6d28d9">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+         background: linear-gradient(135deg, #a855f7, #7c3aed 35%, #4f46e5 70%, #3b82f6); color: #fff; text-align: center; padding: 1.5rem; }
+  .box { max-width: 380px; }
+  .icon { width: 96px; height: 96px; margin: 0 auto 1.25rem; border-radius: 28px; background: rgba(255,255,255,.18); display: grid; place-items: center; font-size: 3rem; }
+  h1 { margin: 0 0 .5rem; font-size: 1.6rem; }
+  p { opacity: .88; line-height: 1.6; }
+  button { margin-top: 1rem; border: 0; background: #fff; color: #4f46e5; font-weight: 800; font-size: 1rem; padding: .85rem 1.6rem; border-radius: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="icon">📡</div>
+    <h1>You're offline</h1>
+    <p>Quizora needs an internet connection to load quizzes and save answers. If you were taking a quiz, your saved answers are safe — reconnect and continue.</p>
+    <button onclick="location.reload()">Try again</button>
+  </div>
+</body>
+</html>

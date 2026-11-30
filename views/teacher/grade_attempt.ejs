@@ -1,0 +1,64 @@
+<%- include('../partials/top') %>
+<% const p = h.pct(attempt.score, attempt.max_score); const dur = attempt.submitted_at ? (h.toDate(attempt.submitted_at) - h.toDate(attempt.started_at)) / 1000 : null; %>
+<div class="breadcrumb"><a href="/teacher/quizzes/<%= attempt.quiz_id %>/results"><%= attempt.title %></a><i class="ri-arrow-right-s-line"></i><span><%= attempt.student_name %> · attempt <%= attempt.attempt_number %></span></div>
+
+<div class="card mb-3">
+  <div class="row wrap" style="gap:1.5rem">
+    <div class="ring-score <%= attempt.needs_grading ? '' : h.tone(p) %>" style="--p:<%= attempt.needs_grading ? 0 : p %>"><div><div class="v"><%= attempt.needs_grading ? '…' : p + '%' %></div><div class="l"><%= h.fmtScore(attempt.score) %>/<%= h.fmtScore(attempt.max_score) %></div></div></div>
+    <div class="grow">
+      <a class="row mb-1" href="/profile/<%= attempt.student_id %>" style="color:inherit"><%- include('../partials/avatar', { u: { name: attempt.student_name, avatar: attempt.avatar } }) %><span><b style="font-size:1.15rem;display:block"><%= attempt.student_name %></b><span class="small muted"><%= attempt.student_email %><%= attempt.roll_no ? ' · Roll ' + attempt.roll_no : '' %></span></span></a>
+      <div class="row wrap mt-1" style="gap:.4rem">
+        <% if (attempt.status === 'in_progress') { %><span class="pill pill-info">In progress</span><% } %>
+        <% if (attempt.needs_grading) { %><span class="pill pill-warn"><i class="ri-quill-pen-line"></i> Needs grading</span><% } else if (attempt.status === 'submitted') { %><span class="pill pill-good"><i class="ri-check-line"></i> Graded</span><% } %>
+        <% if (attempt.is_late) { %><span class="pill pill-late">Late</span><% } %>
+        <% if (attempt.auto_submitted) { %><span class="pill"><i class="ri-timer-line"></i> Auto-submitted</span><% } %>
+        <span class="pill pill-<%= attempt.tab_switches > 3 ? 'danger' : attempt.tab_switches ? 'info' : 'good' %>"><i class="ri-window-line"></i> Left tab <%= attempt.tab_switches %>×</span>
+        <span class="pill"><i class="ri-calendar-line"></i> <%= h.fmtDate(attempt.submitted_at || attempt.started_at) %></span>
+        <% if (dur !== null) { %><span class="pill"><i class="ri-hourglass-line"></i> <%= h.duration(dur) %></span><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form method="post" action="/teacher/attempts/<%= attempt.id %>/grade">
+  <div class="stack">
+  <% questions.forEach((q, i) => {
+       const a = byQ.get(q.id) || {};
+       const sel = String(a.selected_options || '').split(',').map(Number);
+       const cls = a.points_awarded === null || a.points_awarded === undefined ? (q.type === 'short' && a.answer_text ? 'pending' : '') : (Number(a.points_awarded) >= q.points ? 'correct' : 'wrong');
+  %>
+    <div class="card review-q <%= cls %>">
+      <div class="row-between mb-1"><span class="q-num">Question <%= i + 1 %> · <%= h.QUESTION_TYPES[q.type] %></span><span class="pill"><%= h.fmtScore(q.points) %> pts</span></div>
+      <div class="q-text" style="margin:.3rem 0 1rem;font-size:1.02rem"><%= q.question_text %></div>
+      <% if (q.type === 'short') { %>
+        <div class="label mb-1">Student's answer</div>
+        <div class="answer-box"><%= a.answer_text || '— no answer —' %></div>
+        <% if (q.model_answer) { %><div class="small mt-1"><span class="muted">Model answer:</span> <b style="color:var(--success)"><%= q.model_answer %></b></div><% } %>
+      <% } else { %>
+        <div class="options">
+          <% q.options.forEach((o, j) => { const picked = sel.includes(o.id); %>
+            <div class="option static <%= o.is_correct ? 'is-correct' : picked ? 'is-wrong' : '' %>">
+              <span class="key"><%= String.fromCharCode(65 + j) %></span><span class="grow"><%= o.option_text %></span>
+              <% if (picked) { %><span class="pill <%= o.is_correct ? 'pill-good' : 'pill-bad' %>">Picked</span><% } %>
+            </div>
+          <% }) %>
+          <% if (!a.selected_options) { %><div class="small muted">— no answer —</div><% } %>
+        </div>
+      <% } %>
+      <div class="grid mt-2" style="grid-template-columns:140px minmax(0,1fr);gap:.75rem">
+        <div class="field mb-0"><label>Points (max <%= h.fmtScore(q.points) %>)</label>
+          <input type="number" name="points[q<%= q.id %>]" step="0.25" min="<%= -q.points %>" max="<%= q.points %>" value="<%= a.points_awarded === null || a.points_awarded === undefined ? '' : h.fmtScore(a.points_awarded) %>" placeholder="—" <%= cls === 'pending' ? 'autofocus' : '' %>>
+          <% if (q.type === 'short') { %><div class="row mt-1" style="gap:.3rem"><button type="button" class="btn btn-ghost btn-sm" data-set-input="points[q<%= q.id %>]" data-value="0">0</button><button type="button" class="btn btn-ghost btn-sm" data-set-input="points[q<%= q.id %>]" data-value="<%= q.points / 2 %>">½</button><button type="button" class="btn btn-ghost btn-sm" data-set-input="points[q<%= q.id %>]" data-value="<%= q.points %>">Full</button></div><% } %>
+        </div>
+        <div class="field mb-0"><label>Feedback <span class="muted">(student sees this)</span></label><input type="text" name="feedback[q<%= q.id %>]" value="<%= a.feedback || '' %>" placeholder="Optional comment" maxlength="500"></div>
+      </div>
+      <% if (a.graded_by) { %><div class="tiny muted mt-1"><i class="ri-user-star-line"></i> Graded by hand · <%= h.fmtDate(a.graded_at) %></div><% } %>
+    </div>
+  <% }) %>
+  </div>
+  <div class="row mt-3" style="justify-content:flex-end;position:sticky;bottom:1rem">
+    <button class="btn btn-primary btn-lg" type="submit"><i class="ri-save-3-line"></i> Save grades</button>
+    <% if (nextId) { %><button class="btn btn-ghost btn-lg" type="submit" name="next" value="<%= nextId %>" style="background:var(--surface-solid)">Save &amp; next <i class="ri-arrow-right-line"></i></button><% } %>
+  </div>
+</form>
+<%- include('../partials/bottom') %>

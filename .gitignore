@@ -1,0 +1,5 @@
+node_modules/
+.env
+uploads/avatars/*
+!uploads/avatars/.gitkeep
+npm-debug.log*

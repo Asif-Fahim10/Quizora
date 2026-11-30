@@ -1,0 +1,51 @@
+<%- include('../partials/top') %>
+<div class="page-head"><div><h1>Settings</h1><p>Update your profile, photo, password and appearance.</p></div><a class="btn btn-ghost" href="/profile"><i class="ri-user-3-line"></i> View profile</a></div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start" id="setLayout">
+  <form class="card" method="post" action="/settings/profile" enctype="multipart/form-data">
+    <div class="card-head"><h3><i class="ri-user-settings-line"></i> Profile</h3></div>
+    <div class="row wrap mb-3" style="gap:1.25rem">
+      <span id="avatarPreview"><%- include('../partials/avatar', { u: user, size: 'xl', extra: 'ring' }) %></span>
+      <div class="stack-sm">
+        <label class="btn btn-ghost" style="cursor:pointer"><i class="ri-camera-line"></i> Upload photo<input type="file" name="avatar" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-avatar-input></label>
+        <span class="hint">JPG, PNG, WebP or GIF · max 2 MB</span>
+        <% if (user.avatar) { %><label class="check small"><input type="checkbox" name="remove_avatar" value="1"> Remove current photo</label><% } %>
+      </div>
+    </div>
+    <div class="grid grid-2" style="gap:0 1rem">
+      <div class="field"><label>Full name</label><input name="name" value="<%= user.name %>" required maxlength="100"></div>
+      <div class="field"><label>Email</label><input value="<%= user.email %>" disabled><span class="hint">Email can't be changed.</span></div>
+      <% if (user.role === 'student') { %>
+        <div class="field"><label>Roll / ID</label><input name="roll_no" value="<%= user.roll_no || '' %>" maxlength="50"></div>
+      <% } %>
+      <div class="field"><label><%= user.role === 'teacher' ? 'Subject / Department' : 'Department / Group' %></label><input name="department" value="<%= user.department || '' %>" maxlength="100"></div>
+      <div class="field"><label>Institution</label><input name="institution" value="<%= user.institution || '' %>" maxlength="150"></div>
+      <div class="field"><label>Phone</label><input type="tel" name="phone" value="<%= user.phone || '' %>" maxlength="30"></div>
+    </div>
+    <div class="field"><label>Bio</label><textarea name="bio" rows="3" maxlength="500" placeholder="A line or two about you"><%= user.bio || '' %></textarea></div>
+    <button class="btn btn-primary" type="submit"><i class="ri-save-line"></i> Save profile</button>
+  </form>
+
+  <div class="stack">
+    <form class="card" method="post" action="/settings/password" id="password">
+      <div class="card-head"><h3><i class="ri-lock-password-line"></i> Change password</h3></div>
+      <div class="field"><label>Current password</label><input type="password" name="current_password" required autocomplete="current-password"></div>
+      <div class="field"><label>New password</label><input type="password" name="new_password" minlength="6" required autocomplete="new-password"></div>
+      <div class="field"><label>Confirm new password</label><input type="password" name="confirm" minlength="6" required autocomplete="new-password"></div>
+      <button class="btn btn-primary" type="submit"><i class="ri-shield-check-line"></i> Update password</button>
+    </form>
+
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-palette-line"></i> Appearance &amp; app</h3></div>
+      <div class="segmented mb-2" id="themePick">
+        <input type="radio" name="theme" id="th-light" value="light"><label for="th-light"><i class="ri-sun-line"></i> Light</label>
+        <input type="radio" name="theme" id="th-dark" value="dark"><label for="th-dark"><i class="ri-moon-clear-line"></i> Dark</label>
+      </div>
+      <label class="switch"><span><span class="t">Desktop notifications</span><br><span class="d">Show a system pop-up for new alerts while the app is open.</span></span><input type="checkbox" id="pushToggle"></label>
+      <button class="btn btn-ghost btn-block mt-1 hidden" id="installBtn2" type="button"><i class="ri-download-cloud-2-line"></i> Install <%= appName %> on this device</button>
+      <p class="hint mt-1 mb-0"><i class="ri-smartphone-line"></i> On iPhone: open in Safari → Share → <b>Add to Home Screen</b>. On Android: Chrome menu → <b>Install app</b>.</p>
+    </div>
+  </div>
+</div>
+<style>@media (max-width: 960px) { #setLayout { grid-template-columns: minmax(0, 1fr) !important; } }</style>
+<%- include('../partials/bottom') %>

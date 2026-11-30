@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<%- include('head') %>
+</head>
+<body>
+<button class="icon-btn auth-theme" type="button" data-theme-toggle aria-label="Toggle dark mode"><i class="ri-moon-clear-line"></i></button>
+<div class="auth">
+  <section class="auth-art">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+    <a class="brand" href="/" style="color:#fff!important;padding:0">
+      <span class="brand-logo" style="background:rgba(255,255,255,.2)"><i class="ri-sparkling-2-fill"></i></span>
+      <span class="brand-name"><%= appName %></span>
+    </a>
+    <div>
+      <h2><%- typeof artTitle !== 'undefined' ? artTitle : 'Learn, test &amp; grow —<br>one quiz at a time.' %></h2>
+      <p><%= typeof artText !== 'undefined' ? artText : 'Scheduled quizzes, live timers, instant results and leaderboards — on your phone and your laptop.' %></p>
+      <div class="float-cards">
+        <div class="fcard f1"><i class="ri-timer-flash-line"></i><div><b>Physics Quiz is live</b><small>Due in 45 minutes</small></div></div>
+        <div class="fcard f2"><i class="ri-trophy-line"></i><div><b>You're #2 in class</b><small>Average score 92%</small></div></div>
+        <div class="fcard f3"><i class="ri-notification-badge-line"></i><div><b>Results are out!</b><small>Chemistry · 18/20</small></div></div>
+      </div>
+    </div>
+    <div class="art-foot small" style="opacity:.8">© <%= new Date().getFullYear() %> <%= appName %> · Made for exam season ✨</div>
+  </section>
+  <section class="auth-form">
+    <div class="auth-box">

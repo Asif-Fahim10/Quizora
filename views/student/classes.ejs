@@ -1,0 +1,30 @@
+<%- include('../partials/top') %>
+<div class="page-head"><div><h1>My classes</h1><p>Join a class with the code your teacher gives you.</p></div></div>
+
+<form class="card mb-3" method="post" action="/student/classes/join" style="background:var(--grad);color:#fff;border:0">
+  <div class="row wrap" style="gap:1rem">
+    <div class="grow" style="min-width:220px">
+      <h3 style="color:#fff;margin-bottom:.2rem"><i class="ri-key-2-line"></i> Join a class</h3>
+      <p class="small mb-0" style="opacity:.85">Enter the 6-character join code.</p>
+    </div>
+    <input name="code" placeholder="ABC123" maxlength="12" required autocomplete="off" style="max-width:200px;text-transform:uppercase;letter-spacing:.25em;font-weight:800;text-align:center;font-size:1.15rem">
+    <button class="btn btn-light" style="background:#fff;color:#4f46e5!important" type="submit"><i class="ri-login-box-line"></i> Join</button>
+  </div>
+</form>
+
+<% if (!classes.length) { %>
+  <div class="card"><div class="empty"><div class="ei"><i class="ri-team-line"></i></div><h3>You haven't joined any classes</h3><p>Ask your teacher for the class code and enter it above.</p></div></div>
+<% } else { %>
+  <div class="grid grid-auto stagger">
+    <% classes.forEach(c => { %>
+      <a class="card class-card hover c-<%= c.color %>" href="/student/classes/<%= c.id %>">
+        <div class="cc-top"><div class="cc-title"><%= c.name %></div><div class="cc-sub"><%= c.subject || 'General' %></div></div>
+        <div class="cc-body">
+          <span class="row" style="gap:.5rem"><%- include('../partials/avatar', { u: { name: c.teacher_name, avatar: c.teacher_avatar }, size: 'xs' }) %><span class="small bold"><%= c.teacher_name %></span></span>
+          <span class="small muted"><%= c.quizzes %> quizzes · <%= c.members %> students</span>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,53 @@
+<%
+  const _q = typeof q !== 'undefined' && q ? q : null;
+  const _type = _q ? _q.type : 'mcq';
+  const _opts = _q && (_q.type === 'mcq' || _q.type === 'multi') ? _q.options : [{}, {}, {}, {}];
+  const _tf = _q && _q.type === 'truefalse' ? (_q.options.find(o => o.is_correct) || {}).option_text : 'True';
+  const _uid = _q ? 'e' + _q.id : 'new';
+%>
+<form method="post" action="<%= action %>" class="q-builder" data-qbuilder>
+  <div class="field">
+    <label>Question type</label>
+    <div class="segmented" style="grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+      <% Object.entries(h.QUESTION_TYPES).forEach(([k, label]) => { %>
+        <input type="radio" name="type" id="t-<%= _uid %>-<%= k %>" value="<%= k %>" <%= _type === k ? 'checked' : '' %>>
+        <label for="t-<%= _uid %>-<%= k %>"><%= label %></label>
+      <% }) %>
+    </div>
+  </div>
+  <div class="field"><label>Question</label><textarea name="question_text" rows="3" placeholder="Type the question…" required><%= _q ? _q.question_text : '' %></textarea></div>
+
+  <div class="field" data-section="choices">
+    <label>Options <span class="muted">— tick the correct <span data-multi-word>answer</span></span></label>
+    <div data-options>
+      <% _opts.forEach((o, i) => { %>
+        <div class="opt-row">
+          <label class="mark" title="Correct answer"><input type="<%= _type === 'multi' ? 'checkbox' : 'radio' %>" name="correct" value="<%= i %>" <%= o.is_correct ? 'checked' : '' %>></label>
+          <input type="text" name="options[]" value="<%= o.option_text || '' %>" placeholder="Option <%= String.fromCharCode(65 + i) %>" maxlength="500">
+          <button type="button" class="btn btn-ghost btn-icon" data-remove-option title="Remove"><i class="ri-close-line"></i></button>
+        </div>
+      <% }) %>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm" data-add-option><i class="ri-add-line"></i> Add option</button>
+  </div>
+
+  <div class="field" data-section="truefalse">
+    <label>Correct answer</label>
+    <div class="segmented">
+      <input type="radio" name="tf_answer" id="tf-<%= _uid %>-t" value="true" <%= _tf !== 'False' ? 'checked' : '' %>><label for="tf-<%= _uid %>-t"><i class="ri-checkbox-circle-line"></i> True</label>
+      <input type="radio" name="tf_answer" id="tf-<%= _uid %>-f" value="false" <%= _tf === 'False' ? 'checked' : '' %>><label for="tf-<%= _uid %>-f"><i class="ri-close-circle-line"></i> False</label>
+    </div>
+  </div>
+
+  <div class="field" data-section="short">
+    <label>Model answer <span class="muted">(optional)</span></label>
+    <input type="text" name="model_answer" value="<%= _q && _q.model_answer ? _q.model_answer : '' %>" placeholder="e.g. photosynthesis|photo-synthesis">
+    <span class="hint">Auto-graded if it matches (ignores capital letters and extra spaces). Separate accepted answers with <b>|</b>. Leave empty to grade by hand.</span>
+  </div>
+
+  <div class="grid grid-2" style="gap:0 1rem">
+    <div class="field"><label>Points</label><input type="number" name="points" min="0.25" max="100" step="0.25" value="<%= _q ? h.fmtScore(_q.points) : 1 %>"></div>
+    <div class="field"><label>Explanation <span class="muted">(shown in review)</span></label><input type="text" name="explanation" value="<%= _q && _q.explanation ? _q.explanation : '' %>" placeholder="Why is this the answer?"></div>
+  </div>
+  <button class="btn btn-primary" type="submit"><i class="ri-<%= _q ? 'save-line' : 'add-line' %>"></i> <%= _q ? 'Save question' : 'Add question' %></button>
+</form>

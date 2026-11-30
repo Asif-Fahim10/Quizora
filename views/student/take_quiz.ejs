@@ -1,0 +1,65 @@
+<%- include('../partials/top') %>
+<%
+  const deadline = attempt.deadline_at ? h.toDate(attempt.deadline_at).toISOString() : '';
+  const answeredCount = questions.filter(q => { const s = saved[q.id]; return s && (s.selected.length || (s.text || '').trim()); }).length;
+%>
+<form id="quizForm" class="no-copy" method="post" action="/student/attempts/<%= attempt.id %>/submit"
+      data-attempt="<%= attempt.id %>" data-deadline="<%= deadline %>" data-server-now="<%= serverNow %>" data-started="<%= h.toDate(attempt.started_at).toISOString() %>">
+  <input type="hidden" name="auto" value="0">
+
+  <div class="row-between mb-2">
+    <div><div class="breadcrumb mb-0"><span><%= attempt.class_name %></span><i class="ri-arrow-right-s-line"></i><span>Attempt <%= attempt.attempt_number %></span></div><h1 class="mb-0" style="font-size:1.35rem"><%= attempt.title %></h1></div>
+    <span class="save-state" id="saveState"><i class="ri-cloud-line"></i> All changes saved</span>
+  </div>
+
+  <div class="take-wrap">
+    <div class="card" style="padding:1.6rem">
+      <div class="progress mb-3"><span id="progressBar" style="width:<%= questions.length ? Math.round(answeredCount / questions.length * 100) : 0 %>%"></span></div>
+      <% questions.forEach((q, i) => { const s = saved[q.id] || { selected: [], text: '', flagged: false }; %>
+        <section class="question <%= i === 0 ? 'active' : '' %>" data-index="<%= i %>" data-qid="<%= q.id %>" data-type="<%= q.type %>" data-flagged="<%= s.flagged ? 1 : 0 %>">
+          <div class="row-between">
+            <span class="q-num">Question <%= i + 1 %> of <%= questions.length %> · <%= h.fmtScore(q.points) %> pt<%= q.points == 1 ? '' : 's' %><%= q.type === 'multi' ? ' · select all that apply' : '' %></span>
+            <button type="button" class="btn btn-ghost btn-sm" data-flag><i class="ri-flag-line"></i> <span>Mark for review</span></button>
+          </div>
+          <div class="q-text"><%= q.text %></div>
+          <% if (q.type === 'short') { %>
+            <textarea name="ans[q<%= q.id %>]" rows="4" placeholder="Type your answer…" maxlength="5000" data-answer><%= s.text %></textarea>
+          <% } else { %>
+            <div class="options">
+              <% q.options.forEach((o, j) => { %>
+                <label class="option">
+                  <input type="<%= q.type === 'multi' ? 'checkbox' : 'radio' %>" name="ans[q<%= q.id %>]<%= q.type === 'multi' ? '[]' : '' %>" value="<%= o.id %>" <%= s.selected.includes(o.id) ? 'checked' : '' %> data-answer>
+                  <span class="key"><%= q.type === 'truefalse' ? (j === 0 ? 'T' : 'F') : String.fromCharCode(65 + j) %></span>
+                  <span class="grow"><%= o.text %></span>
+                </label>
+              <% }) %>
+            </div>
+            <% if (q.type !== 'multi') { %><button type="button" class="btn btn-ghost btn-sm mt-1" data-clear><i class="ri-eraser-line"></i> Clear answer</button><% } %>
+          <% } %>
+        </section>
+      <% }) %>
+      <div class="q-nav">
+        <button type="button" class="btn btn-ghost" data-prev><i class="ri-arrow-left-line"></i> Previous</button>
+        <button type="button" class="btn btn-primary" data-next>Next <i class="ri-arrow-right-line"></i></button>
+      </div>
+    </div>
+
+    <aside class="take-side stack">
+      <div class="timer" id="timer">
+        <i class="ri-<%= deadline ? 'timer-flash-line' : 'time-line' %>"></i>
+        <div class="grow"><div class="tl" id="timerLabel"><%= deadline ? 'Time left' : 'Time spent' %></div><div class="tv" id="timerValue">--:--</div></div>
+        <button type="button" class="btn btn-light btn-sm btn-icon" data-toggle-palette title="Question list"><i class="ri-grid-line"></i></button>
+      </div>
+      <div class="card palette-card" id="paletteCard">
+        <div class="row-between mb-2"><b>Questions</b><span class="small muted"><span id="answeredCount"><%= answeredCount %></span>/<%= questions.length %> answered</span></div>
+        <div class="palette" id="palette">
+          <% questions.forEach((q, i) => { %><button type="button" data-goto="<%= i %>"><%= i + 1 %></button><% }) %>
+        </div>
+        <div class="legend mt-2"><span><i class="sw" style="background:rgba(16,185,129,.2);border-color:rgba(16,185,129,.5)"></i> Answered</span><span><i class="sw"></i> Not answered</span><span><i class="sw" style="background:var(--warning);border-color:var(--warning);border-radius:50%"></i> For review</span></div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitBtn"><i class="ri-send-plane-2-line"></i> Submit quiz</button>
+    </aside>
+  </div>
+</form>
+<script src="/js/quiz.js"></script>
+<%- include('../partials/bottom') %>

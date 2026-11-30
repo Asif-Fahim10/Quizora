@@ -1,0 +1,46 @@
+<%- include('../partials/top') %>
+<div class="page-head"><div><h1>Users</h1><p>As a teacher you're an admin: view every account, block, reset passwords or remove students.</p></div></div>
+
+<div class="grid grid-3 mb-3">
+  <div class="card stat t-violet"><div class="stat-icon"><i class="ri-graduation-cap-line"></i></div><div><div class="stat-value"><%= counts.students || 0 %></div><div class="stat-label">Students</div></div></div>
+  <div class="card stat t-blue"><div class="stat-icon"><i class="ri-presentation-line"></i></div><div><div class="stat-value"><%= counts.teachers || 0 %></div><div class="stat-label">Teachers</div></div></div>
+  <div class="card stat t-red"><div class="stat-icon"><i class="ri-forbid-line"></i></div><div><div class="stat-value"><%= counts.blocked || 0 %></div><div class="stat-label">Blocked</div></div></div>
+</div>
+
+<form class="card row wrap mb-3" method="get" action="/teacher/users" style="padding:1rem">
+  <div class="input-icon grow" style="min-width:220px"><i class="ri-search-line"></i><input type="search" name="q" value="<%= q %>" placeholder="Search name, email or roll…"></div>
+  <select name="role" style="width:auto"><option value="">All roles</option><option value="student" <%= role === 'student' ? 'selected' : '' %>>Students</option><option value="teacher" <%= role === 'teacher' ? 'selected' : '' %>>Teachers</option></select>
+  <button class="btn btn-primary"><i class="ri-search-line"></i> Search</button>
+</form>
+
+<div class="card flush">
+  <% if (!users.length) { %><div class="empty"><div class="ei"><i class="ri-user-search-line"></i></div><h3>No users found</h3></div><% } else { %>
+  <div class="table-wrap"><table class="table responsive">
+    <thead><tr><th>User</th><th>Role</th><th>Activity</th><th>Joined</th><th></th></tr></thead>
+    <tbody>
+    <% users.forEach(u => { %>
+      <tr>
+        <td class="main-cell"><a class="row" href="/profile/<%= u.id %>" style="color:inherit"><%- include('../partials/avatar', { u, size: 'sm' }) %><span><b style="display:block"><%= u.name %><%= u.id === user.id ? ' (you)' : '' %></b><span class="tiny muted"><%= u.email %><%= u.roll_no ? ' · Roll ' + u.roll_no : '' %></span></span></a></td>
+        <td data-label="Role"><span class="pill <%= u.role === 'teacher' ? 'pill-primary' : '' %>"><%= u.role %></span><% if (u.is_blocked) { %> <span class="pill pill-danger">Blocked</span><% } %></td>
+        <td data-label="Activity" class="small"><%= u.role === 'teacher' ? u.teaches + ' classes' : u.class_count + ' classes · ' + u.attempt_count + ' submissions' %><div class="tiny muted"><%= u.last_login ? 'Last seen ' + h.timeAgo(u.last_login) : 'Never logged in' %></div></td>
+        <td data-label="Joined" class="small"><%= h.fmtDay(u.created_at) %></td>
+        <td data-label="">
+          <% if (u.role === 'student') { %>
+          <div class="dropdown" data-dropdown style="display:inline-block">
+            <button class="btn btn-ghost btn-sm btn-icon" type="button" data-dropdown-toggle><i class="ri-more-2-fill"></i></button>
+            <div class="dropdown-panel" style="width:220px"><div class="menu-list">
+              <a href="/profile/<%= u.id %>"><i class="ri-user-3-line"></i> View profile</a>
+              <form method="post" action="/teacher/users/<%= u.id %>/reset-password" data-confirm="Set a new temporary password for <%= u.name %>?"><button><i class="ri-key-2-line"></i> Reset password</button></form>
+              <form method="post" action="/teacher/users/<%= u.id %>/block"><button><i class="ri-<%= u.is_blocked ? 'checkbox-circle' : 'forbid' %>-line"></i> <%= u.is_blocked ? 'Unblock' : 'Block' %></button></form>
+              <form method="post" action="/teacher/users/<%= u.id %>/delete" data-confirm="Delete <%= u.name %>'s account and all their results? This cannot be undone."><button style="color:var(--danger)"><i class="ri-delete-bin-line"></i> Delete account</button></form>
+            </div></div>
+          </div>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+<%- include('../partials/bottom') %>

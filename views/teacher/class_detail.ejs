@@ -1,0 +1,117 @@
+<%- include('../partials/top') %>
+<div class="breadcrumb"><a href="/teacher/classes">Classes</a><i class="ri-arrow-right-s-line"></i><span><%= cls.name %></span></div>
+
+<section class="card class-card c-<%= cls.color %> mb-3" style="overflow:hidden">
+  <div class="cc-top" style="padding:1.6rem 1.6rem 2rem">
+    <div class="row-between">
+      <div>
+        <div class="cc-title" style="font-size:1.5rem"><%= cls.name %></div>
+        <div class="cc-sub"><%= cls.subject || 'General' %> · <%= members.length %> students · <%= quizzes.length %> quizzes</div>
+      </div>
+      <a class="btn btn-light" href="/teacher/quizzes/new?class=<%= cls.id %>" style="position:relative;z-index:1"><i class="ri-add-line"></i> New quiz</a>
+    </div>
+    <% if (cls.description) { %><p class="mt-2 mb-0" style="opacity:.9;position:relative;z-index:1"><%= cls.description %></p><% } %>
+  </div>
+  <div class="cc-body" style="padding:1.1rem 1.6rem">
+    <div>
+      <div class="small muted bold">JOIN CODE</div>
+      <div class="row mt-1"><span class="code-chip code-big" id="joinCode"><%= cls.join_code %></span>
+        <button class="btn btn-ghost btn-icon" type="button" data-copy="<%= cls.join_code %>" title="Copy code"><i class="ri-file-copy-line"></i></button>
+      </div>
+    </div>
+    <div class="row wrap">
+      <form method="post" action="/teacher/classes/<%= cls.id %>/code" data-confirm="Generate a new code? The old code will stop working."><button class="btn btn-ghost btn-sm"><i class="ri-refresh-line"></i> New code</button></form>
+      <button class="btn btn-ghost btn-sm" type="button" data-toggle-target="#editClass"><i class="ri-edit-line"></i> Edit</button>
+    </div>
+  </div>
+</section>
+
+<div class="card mb-3 hidden" id="editClass">
+  <div class="card-head"><h3><i class="ri-edit-line"></i> Edit class</h3></div>
+  <form method="post" action="/teacher/classes/<%= cls.id %>/edit">
+    <div class="grid grid-2" style="gap:0 1rem">
+      <div class="field"><label>Name</label><input name="name" value="<%= cls.name %>" required></div>
+      <div class="field"><label>Subject</label><input name="subject" value="<%= cls.subject || '' %>"></div>
+    </div>
+    <div class="field"><label>Description</label><textarea name="description" rows="2"><%= cls.description || '' %></textarea></div>
+    <div class="field"><label>Colour</label><div class="color-pick">
+      <% h.CLASS_COLORS.forEach(c => { %><input type="radio" name="color" id="ec-<%= c %>" value="<%= c %>" <%= cls.color === c ? 'checked' : '' %>><label for="ec-<%= c %>" class="c-<%= c %>"></label><% }) %>
+    </div></div>
+    <div class="row-between">
+      <button class="btn btn-primary" type="submit"><i class="ri-save-line"></i> Save</button>
+    </div>
+  </form>
+  <hr>
+  <form method="post" action="/teacher/classes/<%= cls.id %>/delete" data-confirm="Delete this class? All its quizzes and results will be deleted permanently.">
+    <button class="btn btn-danger btn-sm"><i class="ri-delete-bin-line"></i> Delete class</button>
+  </form>
+</div>
+
+<div class="grid grid-2 mb-3" style="align-items:start">
+  <div class="card flush" id="members">
+    <div class="card-head" style="padding:1.2rem 1.25rem 0"><h3><i class="ri-user-3-line"></i> Students (<%= members.length %>)</h3>
+      <button class="btn btn-ghost btn-sm" type="button" data-toggle-target="#addMembers"><i class="ri-user-add-line"></i> Add</button></div>
+    <form class="hidden" id="addMembers" method="post" action="/teacher/classes/<%= cls.id %>/members/add" style="padding:0 1.25rem 1rem">
+      <div class="field mb-1"><textarea name="emails" rows="2" placeholder="Student emails, separated by commas or new lines"></textarea></div>
+      <button class="btn btn-primary btn-sm"><i class="ri-user-add-line"></i> Add students</button>
+      <span class="hint">Students must already have an account. They can also join themselves with the code.</span>
+    </form>
+    <% if (!members.length) { %>
+      <div class="empty"><div class="ei"><i class="ri-user-add-line"></i></div><h3>No students yet</h3><p>Share the join code <b><%= cls.join_code %></b> with your students.</p></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table responsive">
+          <thead><tr><th>Student</th><th>Done</th><th>Avg</th><th></th></tr></thead>
+          <tbody>
+          <% members.forEach(m => { const avg = m.avg === null ? null : Math.round(m.avg); %>
+            <tr>
+              <td class="main-cell"><a class="row" href="/profile/<%= m.id %>" style="color:inherit">
+                <%- include('../partials/avatar', { u: m, size: 'sm' }) %>
+                <span class="grow"><span class="bold" style="display:block"><%= m.name %> <% if (m.is_blocked) { %><span class="pill pill-danger">Blocked</span><% } %></span><span class="tiny muted"><%= m.roll_no ? 'Roll ' + m.roll_no + ' · ' : '' %><%= m.email %></span></span>
+              </a></td>
+              <td data-label="Quizzes done"><%= m.done %>/<%= quizzes.filter(q => q.status !== 'draft').length %></td>
+              <td data-label="Average"><% if (avg === null) { %><span class="muted">—</span><% } else { %><span class="pill pill-<%= h.tone(avg) %>"><%= avg %>%</span><% } %></td>
+              <td data-label=""><form method="post" action="/teacher/classes/<%= cls.id %>/members/<%= m.id %>/remove" data-confirm="Remove <%= m.name %> from this class?"><button class="btn btn-ghost btn-sm btn-icon" title="Remove from class"><i class="ri-user-unfollow-line"></i></button></form></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-megaphone-line"></i> Announcements</h3></div>
+      <form method="post" action="/teacher/classes/<%= cls.id %>/announce" class="mb-2">
+        <div class="field mb-1"><input name="title" placeholder="Title — e.g. Quiz 3 moved to Friday" maxlength="200" required></div>
+        <div class="field mb-1"><textarea name="body" rows="2" placeholder="Details (optional)"></textarea></div>
+        <button class="btn btn-primary btn-sm"><i class="ri-send-plane-line"></i> Post &amp; notify</button>
+      </form>
+      <div class="list">
+        <% announcements.forEach(a => { %>
+          <div class="list-item" style="align-items:flex-start">
+            <span class="li-icon" style="--c:#ec4899"><i class="ri-megaphone-line"></i></span>
+            <div class="grow"><div class="li-title"><%= a.title %></div><% if (a.body) { %><div class="small" style="white-space:pre-wrap"><%= a.body %></div><% } %><div class="tiny muted"><%= h.timeAgo(a.created_at) %></div></div>
+            <form method="post" action="/teacher/classes/<%= cls.id %>/announcements/<%= a.id %>/delete" data-confirm="Delete this announcement?"><button class="btn btn-ghost btn-sm btn-icon"><i class="ri-delete-bin-line"></i></button></form>
+          </div>
+        <% }) %>
+        <% if (!announcements.length) { %><p class="muted small mb-0">No announcements yet.</p><% } %>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-file-list-3-line"></i> Quizzes</h3><a class="small bold" href="/teacher/quizzes/new?class=<%= cls.id %>">+ New</a></div>
+      <div class="list">
+        <% quizzes.forEach(q => { const st = h.quizState(q); %>
+          <a class="list-item" href="/teacher/quizzes/<%= q.id %>/<%= q.status === 'draft' ? 'questions' : 'results' %>">
+            <span class="grow"><span class="li-title truncate" style="display:block"><%= q.title %></span><span class="li-sub"><%= q.submitted %>/<%= members.length %> submitted<%= q.end_time ? ' · due ' + h.fmtDate(q.end_time) : '' %></span></span>
+            <%- include('../partials/state_pill', { st }) %>
+          </a>
+        <% }) %>
+        <% if (!quizzes.length) { %><p class="muted small mb-0">No quizzes in this class yet.</p><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

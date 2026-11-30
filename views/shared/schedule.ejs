@@ -1,0 +1,32 @@
+<%- include('../partials/top') %>
+<% const today = new Date(); const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); const isT = user.role === 'teacher'; %>
+<div class="page-head"><div><h1>Schedule</h1><p>Quizzes from the last week and everything coming up.</p></div>
+  <% if (isT) { %><a class="btn btn-primary" href="/teacher/quizzes/new"><i class="ri-add-line"></i> Schedule a quiz</a><% } %></div>
+
+<% if (!days.length) { %>
+  <div class="card"><div class="empty"><div class="ei"><i class="ri-calendar-2-line"></i></div><h3>Nothing on the calendar</h3><p><%= isT ? 'Give a quiz a start time to see it here.' : 'Scheduled quizzes from your classes appear here.' %></p></div></div>
+<% } else { %>
+  <div class="card">
+    <div class="timeline">
+      <% days.forEach(d => { const isToday = sameDay(d.date, today); const past = d.date < today && !isToday; %>
+        <div class="tl-day <%= isToday ? 'today' : '' %>" style="<%= past ? 'opacity:.6' : '' %>">
+          <div class="tl-date"><%= isToday ? 'Today · ' : '' %><%= h.fmtDay(d.date) %></div>
+          <div class="stack-sm">
+            <% d.items.forEach(q => { const st = h.quizState(q); %>
+              <a class="card hover quiz-card c-<%= q.color %>" style="padding:.9rem 1.1rem" href="<%= isT ? '/teacher/quizzes/' + q.id + '/results' : '/student/quizzes/' + q.id %>">
+                <div class="row-between"><span class="qc-title"><%= q.title %></span><%- include('../partials/state_pill', { st }) %></div>
+                <div class="qc-meta">
+                  <span><i class="ri-team-line"></i> <%= q.class_name %></span>
+                  <% if (q.start_time) { %><span><i class="ri-play-circle-line"></i> <%= h.fmtTime(q.start_time) %></span><% } %>
+                  <% if (q.end_time) { %><span><i class="ri-flag-2-line"></i> Due <%= h.fmtDate(q.end_time) %></span><% } %>
+                  <% if (q.time_limit_minutes) { %><span><i class="ri-timer-line"></i> <%= q.time_limit_minutes %> min</span><% } %>
+                </div>
+              </a>
+            <% }) %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+<% } %>
+<%- include('../partials/bottom') %>

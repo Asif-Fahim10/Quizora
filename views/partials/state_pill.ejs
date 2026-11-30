@@ -1,0 +1,4 @@
+<%
+  const _icons = { draft: 'ri-draft-line', upcoming: 'ri-calendar-event-line', live: '', late: 'ri-time-line', ended: 'ri-lock-line', closed: 'ri-lock-line' };
+  const _names = { draft: 'Draft', upcoming: 'Upcoming', live: 'Live', late: 'Late window', ended: 'Ended', closed: 'Closed' };
+%><span class="pill pill-<%= st.key %>"><% if (_icons[st.key]) { %><i class="<%= _icons[st.key] %>"></i><% } %><%= _names[st.key] %></span>

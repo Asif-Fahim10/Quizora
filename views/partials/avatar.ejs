@@ -1,0 +1,1 @@
+<% const _u = typeof u !== 'undefined' && u ? u : {}; const _url = h.avatarUrl(_u); %><span class="avatar <%= typeof size !== 'undefined' ? size : '' %> <%= typeof extra !== 'undefined' ? extra : '' %>"><%= h.initials(_u.name || '?') %><% if (_url) { %><img src="<%= _url %>" alt="" loading="lazy" onerror="this.remove()"><% } %></span>

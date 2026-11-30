@@ -1,0 +1,29 @@
+<%
+  // Student-facing quiz card. Expects `q` from myQuizzes().
+  const _end = h.toDate(q.end_time);
+  const _start = h.toDate(q.start_time);
+%>
+<div class="card quiz-card c-<%= q.color %>">
+  <div class="row-between"><span class="pill"><i class="ri-team-line"></i> <%= q.class_name %></span><%- include('state_pill', { st: q.state }) %></div>
+  <a class="qc-title" href="/student/quizzes/<%= q.id %>"><%= q.title %></a>
+  <div class="qc-meta">
+    <span><i class="ri-question-line"></i> <%= q.question_count %> Qs · <%= h.fmtScore(q.total_points) %> pts</span>
+    <span><i class="ri-timer-line"></i> <%= q.time_limit_minutes ? q.time_limit_minutes + ' min' : 'No limit' %></span>
+    <span><i class="ri-repeat-line"></i> <%= q.max_attempts === 0 ? 'Unlimited' : q.my_attempts + '/' + q.max_attempts + ' tries' %></span>
+  </div>
+  <% if (q.state.key === 'upcoming' && _start) { %>
+    <div class="small"><i class="ri-calendar-event-line"></i> Opens <b><%= h.fmtDate(_start) %></b> · <span class="muted" data-countdown-text="<%= _start.toISOString() %>"></span></div>
+  <% } else if (_end && (q.state.key === 'live')) { %>
+    <div class="small"><i class="ri-flag-2-line"></i> Due <b><%= h.fmtDate(_end) %></b> · <span style="color:var(--warning);font-weight:700" data-countdown-text="<%= _end.toISOString() %>"></span></div>
+  <% } %>
+  <div class="qc-foot">
+    <span class="small muted">by <%= q.teacher_name %></span>
+    <% if (q.in_progress_id) { %>
+      <a class="btn btn-primary btn-sm" href="/student/attempts/<%= q.in_progress_id %>/take"><i class="ri-play-circle-line"></i> Resume</a>
+    <% } else if (q.canStart) { %>
+      <a class="btn btn-primary btn-sm" href="/student/quizzes/<%= q.id %>"><i class="ri-play-circle-line"></i> <%= q.my_submitted ? 'Retake' : 'Start' %></a>
+    <% } else { %>
+      <a class="btn btn-ghost btn-sm" href="/student/quizzes/<%= q.id %>">Details <i class="ri-arrow-right-line"></i></a>
+    <% } %>
+  </div>
+</div>

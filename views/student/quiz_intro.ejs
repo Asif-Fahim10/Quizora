@@ -1,0 +1,77 @@
+<%- include('../partials/top') %>
+<div class="breadcrumb"><a href="/student/quizzes">Quizzes</a><i class="ri-arrow-right-s-line"></i><a href="/student/classes/<%= quiz.class_id %>"><%= quiz.class_name %></a><i class="ri-arrow-right-s-line"></i><span><%= quiz.title %></span></div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start" id="introLayout">
+  <div class="stack">
+    <section class="hero">
+      <div class="row wrap mb-1" style="gap:.4rem"><span class="pill" style="background:rgba(255,255,255,.2);color:#fff;border-color:transparent"><%= quiz.class_name %></span><%- include('../partials/state_pill', { st: quiz.state }) %></div>
+      <h1><%= quiz.title %></h1>
+      <p>by <%= quiz.teacher_name %></p>
+      <% if (quiz.state.key === 'upcoming') { %>
+        <div class="mt-2"><div class="small mb-1" style="opacity:.85;font-weight:700">Opens in</div>
+          <div class="countdown" data-countdown="<%= h.toDate(quiz.start_time).toISOString() %>" data-reload-on-zero>
+            <div class="cd"><b data-d>0</b><small>days</small></div><div class="cd"><b data-h>0</b><small>hrs</small></div><div class="cd"><b data-m>0</b><small>min</small></div><div class="cd"><b data-s>0</b><small>sec</small></div>
+          </div></div>
+      <% } %>
+    </section>
+
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-information-line"></i> Instructions</h3></div>
+      <% if (quiz.description) { %><p style="white-space:pre-wrap"><%= quiz.description %></p><% } %>
+      <ul class="small" style="padding-left:1.1rem;margin:0;line-height:1.9">
+        <li>Your answers are <b>saved automatically</b> as you go — you can close the tab and resume.</li>
+        <% if (quiz.time_limit_minutes) { %><li>You have <b><%= quiz.time_limit_minutes %> minutes</b> once you start. The quiz <b>submits itself</b> when time runs out.</li><% } %>
+        <% if (quiz.end_time && !quiz.allow_late) { %><li>It must be submitted before <b><%= h.fmtDate(quiz.end_time) %></b>.</li><% } %>
+        <% if (quiz.end_time && quiz.allow_late) { %><li>Deadline <b><%= h.fmtDate(quiz.end_time) %></b>; later submissions are accepted but marked <b>late</b>.</li><% } %>
+        <% if (Number(quiz.negative_marking) > 0) { %><li><b>Negative marking:</b> wrong answers lose <%= Math.round(quiz.negative_marking * 100) %>% of the question's points. Blank answers lose nothing.</li><% } %>
+        <li>Leaving the quiz tab is recorded and visible to your teacher.</li>
+        <li>Results: <b><%= { immediately: 'right after you submit', after_deadline: 'after the deadline', manual: 'when your teacher releases them' }[quiz.show_results] %></b>.</li>
+      </ul>
+    </div>
+
+    <% if (attempts.length) { %>
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-history-line"></i> Your attempts</h3></div>
+      <div class="list">
+        <% attempts.forEach(a => { %>
+          <a class="list-item" href="/student/attempts/<%= a.id %><%= a.status === 'in_progress' ? '/take' : '' %>">
+            <span class="rank-num">#<%= a.attempt_number %></span>
+            <span class="grow"><span class="li-title" style="display:block"><%= a.status === 'in_progress' ? 'In progress' : 'Submitted ' + h.fmtDate(a.submitted_at) %></span>
+              <span class="li-sub"><%= a.is_late ? 'Late · ' : '' %><%= a.auto_submitted ? 'Auto-submitted · ' : '' %>Started <%= h.fmtDate(a.started_at) %></span></span>
+            <% if (a.status === 'in_progress') { %><span class="pill pill-info">Resume</span>
+            <% } else if (!visible) { %><span class="pill"><i class="ri-eye-off-line"></i> Hidden</span>
+            <% } else if (a.needs_grading) { %><span class="pill pill-warn">Being graded</span>
+            <% } else { %><span class="pill pill-<%= h.tone(a.pct) %>"><%= h.fmtScore(a.score) %>/<%= h.fmtScore(a.max_score) %> · <%= a.pct %>%</span><% } %>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+    <% } %>
+  </div>
+
+  <div class="card" style="position:sticky;top:calc(var(--topbar-h) + 1rem)">
+    <div class="grid grid-2 mb-2" style="gap:.75rem">
+      <div class="stat t-violet"><div class="stat-icon"><i class="ri-question-line"></i></div><div><div class="stat-value"><%= quiz.question_count %></div><div class="stat-label">Questions</div></div></div>
+      <div class="stat t-blue"><div class="stat-icon"><i class="ri-star-line"></i></div><div><div class="stat-value"><%= h.fmtScore(quiz.total_points) %></div><div class="stat-label">Points</div></div></div>
+      <div class="stat t-amber"><div class="stat-icon"><i class="ri-timer-line"></i></div><div><div class="stat-value"><%= quiz.time_limit_minutes ? quiz.time_limit_minutes + 'm' : '∞' %></div><div class="stat-label">Time limit</div></div></div>
+      <div class="stat t-green"><div class="stat-icon"><i class="ri-repeat-line"></i></div><div><div class="stat-value"><%= quiz.attemptsLeft === Infinity ? '∞' : quiz.attemptsLeft %></div><div class="stat-label">Tries left</div></div></div>
+    </div>
+    <div class="stack-sm small mb-2">
+      <div class="row-between"><span class="muted"><i class="ri-play-circle-line"></i> Opens</span><b><%= quiz.start_time ? h.fmtDate(quiz.start_time) : 'Now' %></b></div>
+      <div class="row-between"><span class="muted"><i class="ri-flag-2-line"></i> Deadline</span><b><%= quiz.end_time ? h.fmtDate(quiz.end_time) : 'None' %></b></div>
+      <div class="row-between"><span class="muted"><i class="ri-medal-line"></i> Pass mark</span><b><%= quiz.pass_percent %>%</b></div>
+    </div>
+    <% if (quiz.in_progress_id) { %>
+      <form method="post" action="/student/quizzes/<%= quiz.id %>/start"><button class="btn btn-primary btn-lg btn-block"><i class="ri-play-circle-line"></i> Resume quiz</button></form>
+    <% } else if (quiz.canStart) { %>
+      <form method="post" action="/student/quizzes/<%= quiz.id %>/start" data-confirm="<%= quiz.time_limit_minutes ? 'The ' + quiz.time_limit_minutes + '-minute timer starts now. Ready?' : 'Start the quiz now?' %>">
+        <button class="btn btn-primary btn-lg btn-block"><i class="ri-rocket-2-line"></i> <%= quiz.my_submitted ? 'Start another attempt' : 'Start quiz' %></button>
+      </form>
+    <% } else { %>
+      <button class="btn btn-lg btn-block" disabled><i class="ri-lock-line"></i>
+        <%= quiz.state.key === 'upcoming' ? 'Not open yet' : quiz.attemptsLeft <= 0 ? 'No attempts left' : !quiz.question_count ? 'No questions yet' : 'Closed' %></button>
+    <% } %>
+  </div>
+</div>
+<style>@media (max-width: 960px) { #introLayout { grid-template-columns: minmax(0, 1fr) !important; } #introLayout > .card { position: static !important; } }</style>
+<%- include('../partials/bottom') %>

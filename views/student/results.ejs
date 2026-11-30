@@ -1,0 +1,57 @@
+<%- include('../partials/top') %>
+<div class="page-head"><div><h1>My results</h1><p>Every quiz you've submitted, with your best scores and progress.</p></div></div>
+
+<div class="grid grid-4 mb-3 stagger">
+  <div class="card stat t-violet"><div class="stat-icon"><i class="ri-file-list-3-line"></i></div><div><div class="stat-value"><%= stats.submitted %></div><div class="stat-label">Quizzes · <%= stats.attemptsCount %> attempts</div></div></div>
+  <div class="card stat t-blue"><div class="stat-icon"><i class="ri-percent-line"></i></div><div><div class="stat-value"><%= stats.avg %>%</div><div class="stat-label">Average (best per quiz)</div></div></div>
+  <div class="card stat t-green"><div class="stat-icon"><i class="ri-checkbox-circle-line"></i></div><div><div class="stat-value"><%= stats.passed %>/<%= stats.graded %></div><div class="stat-label">Passed</div></div></div>
+  <div class="card stat t-amber"><div class="stat-icon"><i class="ri-hourglass-line"></i></div><div><div class="stat-value"><%= stats.pending %></div><div class="stat-label">Awaiting results</div></div></div>
+</div>
+
+<% if (stats.chart.length > 1) { %>
+<div class="card mb-3">
+  <div class="card-head"><h3><i class="ri-line-chart-line"></i> Score trend</h3><span class="small muted">Last <%= stats.chart.length %> graded attempts</span></div>
+  <div class="chart-box"><canvas id="trend"></canvas></div>
+</div>
+<% } %>
+
+<div class="card flush">
+  <% if (!stats.attempts.length) { %>
+    <div class="empty"><div class="ei"><i class="ri-bar-chart-box-line"></i></div><h3>No results yet</h3><p>Finish a quiz and your results will show up here.</p><a class="btn btn-primary" href="/student/quizzes">Find a quiz</a></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table responsive">
+    <thead><tr><th>Quiz</th><th>Score</th><th>Result</th><th>Submitted</th><th></th></tr></thead>
+    <tbody>
+    <% stats.attempts.forEach(a => { %>
+      <tr>
+        <td class="main-cell"><b style="display:block"><%= a.title %></b><span class="tiny muted"><%= a.class_name %> · attempt <%= a.attempt_number %></span></td>
+        <td data-label="Score"><% if (a.visible) { %><div class="row" style="gap:.6rem;min-width:150px"><div class="progress grow <%= h.tone(a.pct) %>"><span style="width:<%= a.pct %>%"></span></div><b><%= a.pct %>%</b></div><% } else { %><span class="muted">—</span><% } %></td>
+        <td data-label="Result">
+          <% if (!a.visible) { %><span class="pill"><i class="ri-<%= a.needs_grading ? 'quill-pen' : 'eye-off' %>-line"></i> <%= a.needs_grading ? 'Being graded' : 'Not released' %></span>
+          <% } else { %><span class="pill pill-<%= a.pct >= (a.pass_percent || 40) ? 'good' : 'bad' %>"><%= h.fmtScore(a.score) %>/<%= h.fmtScore(a.max_score) %> · <%= a.pct >= (a.pass_percent || 40) ? 'Pass' : 'Fail' %></span><% } %>
+          <% if (a.is_late) { %><span class="pill pill-late">Late</span><% } %>
+        </td>
+        <td data-label="Submitted" class="small"><%= h.fmtDate(a.submitted_at) %></td>
+        <td data-label=""><a class="btn btn-ghost btn-sm" href="/student/attempts/<%= a.id %>">Review <i class="ri-arrow-right-line"></i></a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+
+<% if (stats.chart.length > 1) { %>
+<script type="application/json" id="trendData"><%- h.json(stats.chart) %></script>
+<script src="/vendor/chart/chart.umd.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var d = JSON.parse(document.getElementById('trendData').textContent);
+    QZ.chart('trend', {
+      type: 'line',
+      data: { labels: d.map(function (x) { return x.label; }), datasets: [{ label: 'Score %', data: d.map(function (x) { return x.value; }), fill: true, tension: .35, pointRadius: 5 }] },
+      options: { scales: { y: { min: 0, max: 100, ticks: { callback: function (v) { return v + '%'; } } } } }
+    });
+  });
+</script>
+<% } %>
+<%- include('../partials/bottom') %>

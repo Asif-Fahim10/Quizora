@@ -1,0 +1,52 @@
+<%- include('../partials/top') %>
+<div class="breadcrumb"><a href="/student/classes">Classes</a><i class="ri-arrow-right-s-line"></i><span><%= cls.name %></span></div>
+
+<section class="card class-card c-<%= cls.color %> mb-3">
+  <div class="cc-top" style="padding:1.6rem 1.6rem 2rem">
+    <div class="cc-title" style="font-size:1.5rem"><%= cls.name %></div>
+    <div class="cc-sub"><%= cls.subject || 'General' %></div>
+    <% if (cls.description) { %><p class="mt-2 mb-0" style="opacity:.9;position:relative;z-index:1"><%= cls.description %></p><% } %>
+  </div>
+  <div class="cc-body" style="padding:1rem 1.6rem">
+    <a class="row" href="/profile/<%= cls.teacher_id %>" style="color:inherit"><%- include('../partials/avatar', { u: { name: cls.teacher_name, avatar: cls.teacher_avatar }, size: 'sm' }) %><span><b style="display:block"><%= cls.teacher_name %></b><span class="tiny muted">Teacher<%= cls.teacher_dept ? ' · ' + cls.teacher_dept : '' %></span></span></a>
+    <div class="row">
+      <% if (me && me.rank) { %><span class="pill pill-primary"><i class="ri-trophy-line"></i> Your rank #<%= me.rank %></span><% } %>
+      <form method="post" action="/student/classes/<%= cls.id %>/leave" data-confirm="Leave this class? You can rejoin with the code."><button class="btn btn-ghost btn-sm"><i class="ri-logout-box-r-line"></i> Leave</button></form>
+    </div>
+  </div>
+</section>
+
+<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start" id="clsLayout">
+  <div class="stack">
+    <h2 class="mb-0">Quizzes</h2>
+    <% if (!quizzes.length) { %><div class="card"><p class="muted mb-0">No quizzes in this class yet.</p></div><% } %>
+    <div class="grid grid-2"><% quizzes.forEach(q => { %><%- include('../partials/quiz_card', { q }) %><% }) %></div>
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-trophy-line"></i> Top students</h3><a class="small bold" href="/student/leaderboard?class=<%= cls.id %>">Full board</a></div>
+      <% if (!board.some(b => b.rank)) { %><p class="muted small mb-0">Rankings appear once results are out.</p><% } %>
+      <div class="list">
+        <% board.filter(b => b.rank).forEach(b => { %>
+          <div class="list-item <%= b.id === user.id ? 'me-row' : '' %>" style="border-radius:12px;padding:.6rem">
+            <span class="rank-num"><%= b.rank %></span><%- include('../partials/avatar', { u: b, size: 'sm' }) %>
+            <span class="grow"><span class="li-title" style="display:block"><%= b.name %><%= b.id === user.id ? ' (you)' : '' %></span><span class="li-sub"><%= b.quizzes %> quizzes</span></span>
+            <b><%= b.avg %>%</b>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-megaphone-line"></i> Announcements</h3></div>
+      <% if (!announcements.length) { %><p class="muted small mb-0">No announcements yet.</p><% } %>
+      <div class="list">
+        <% announcements.forEach(a => { %>
+          <div class="list-item" style="align-items:flex-start"><span class="li-icon" style="--c:#ec4899"><i class="ri-megaphone-line"></i></span>
+            <div class="grow"><div class="li-title"><%= a.title %></div><% if (a.body) { %><div class="small" style="white-space:pre-wrap"><%= a.body %></div><% } %><div class="tiny muted"><%= h.timeAgo(a.created_at) %></div></div></div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+<style>@media (max-width: 960px) { #clsLayout { grid-template-columns: minmax(0, 1fr) !important; } }</style>
+<%- include('../partials/bottom') %>

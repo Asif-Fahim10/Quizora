@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<%- include('head') %>
+</head>
+<body class="role-<%= user.role %>">
+<%
+  const isT = user.role === 'teacher';
+  const P = currentPath || '';
+  const base = (typeof baseUrl !== 'undefined' ? baseUrl : '');
+  const full = base + P;
+  const nav = isT ? [
+    { href: '/teacher/dashboard', icon: 'ri-dashboard-3-line', label: 'Dashboard', short: 'Home' },
+    { href: '/teacher/classes', icon: 'ri-team-line', label: 'Classes', short: 'Classes' },
+    { href: '/teacher/quizzes', icon: 'ri-file-list-3-line', label: 'Quizzes', short: 'Quizzes' },
+    { href: '/teacher/grading', icon: 'ri-checkbox-multiple-line', label: 'Grading', short: 'Grading', count: pendingGrading },
+    { href: '/schedule', icon: 'ri-calendar-2-line', label: 'Schedule' },
+    { href: '/teacher/users', icon: 'ri-shield-user-line', label: 'Users', section: 'Admin' },
+  ] : [
+    { href: '/student/dashboard', icon: 'ri-home-5-line', label: 'Dashboard', short: 'Home' },
+    { href: '/student/quizzes', icon: 'ri-file-list-3-line', label: 'Quizzes', short: 'Quizzes' },
+    { href: '/student/results', icon: 'ri-bar-chart-box-line', label: 'Results', short: 'Results' },
+    { href: '/student/leaderboard', icon: 'ri-trophy-line', label: 'Leaderboard', short: 'Ranks' },
+    { href: '/student/classes', icon: 'ri-team-line', label: 'Classes' },
+    { href: '/schedule', icon: 'ri-calendar-2-line', label: 'Schedule' },
+  ];
+  const isActive = (href) => full === href || full.startsWith(href + '/') || P === href || P.startsWith(href + '/');
+  const bottom = nav.filter(n => n.short).slice(0, 4);
+%>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="/">
+    <span class="brand-logo"><i class="ri-sparkling-2-fill"></i></span>
+    <span><span class="brand-name"><%= appName %></span><br><span class="brand-sub"><%= isT ? 'Teacher · Admin' : 'Student' %></span></span>
+  </a>
+  <nav class="nav">
+    <div class="nav-label">Menu</div>
+    <% nav.forEach(n => { %>
+      <% if (n.section) { %><div class="nav-label"><%= n.section %></div><% } %>
+      <a href="<%= n.href %>" class="<%= isActive(n.href) ? 'active' : '' %>">
+        <i class="<%= n.icon %>"></i><span><%= n.label %></span>
+        <% if (n.count) { %><span class="count"><%= n.count %></span><% } %>
+      </a>
+    <% }) %>
+    <div class="nav-label">Account</div>
+    <a href="/profile" class="<%= isActive('/profile') ? 'active' : '' %>"><i class="ri-user-3-line"></i><span>My profile</span></a>
+    <a href="/notifications" class="<%= isActive('/notifications') ? 'active' : '' %>"><i class="ri-notification-3-line"></i><span>Notifications</span><% if (unreadCount) { %><span class="count" data-unread-count><%= unreadCount %></span><% } %></a>
+    <a href="/settings" class="<%= isActive('/settings') ? 'active' : '' %>"><i class="ri-settings-3-line"></i><span>Settings</span></a>
+  </nav>
+  <div class="sidebar-foot">
+    <button class="btn btn-ghost btn-sm btn-block hidden" id="installBtn" type="button"><i class="ri-download-cloud-2-line"></i> Install app</button>
+    <a class="user-chip" href="/profile">
+      <%- include('avatar', { u: user, size: 'sm' }) %>
+      <span class="meta grow"><span class="name truncate" style="display:block"><%= user.name %></span><span class="role-tag"><%= user.role %></span></span>
+    </a>
+    <form method="post" action="/logout"><button class="btn btn-ghost btn-sm btn-block" type="submit"><i class="ri-logout-box-r-line"></i> Log out</button></form>
+  </div>
+</aside>
+<div class="scrim" data-close-nav></div>
+
+<div class="main">
+  <header class="topbar">
+    <button class="icon-btn menu-btn" type="button" data-open-nav aria-label="Open menu"><i class="ri-menu-2-line"></i></button>
+    <div class="topbar-title"><%= title %></div>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark mode"><i class="ri-moon-clear-line"></i></button>
+    <div class="dropdown" id="notifDropdown">
+      <button class="icon-btn" type="button" data-notif-toggle aria-label="Notifications">
+        <i class="ri-notification-3-line"></i>
+        <span class="dot <%= unreadCount ? '' : 'hidden' %>" data-unread-dot><%= unreadCount %></span>
+      </button>
+      <div class="dropdown-panel">
+        <div class="dropdown-head">
+          <b>Notifications</b>
+          <button class="btn btn-ghost btn-sm" type="button" data-read-all><i class="ri-check-double-line"></i> Mark all read</button>
+        </div>
+        <div data-notif-list><div class="empty small">Loading…</div></div>
+        <a class="btn btn-ghost btn-block" style="border-radius:0;border-width:1px 0 0" href="/notifications">See all</a>
+      </div>
+    </div>
+    <div class="dropdown" id="userDropdown">
+      <button class="icon-btn" type="button" data-user-toggle aria-label="Account menu" style="padding:0;overflow:hidden">
+        <%- include('avatar', { u: user, size: 'sm' }) %>
+      </button>
+      <div class="dropdown-panel" style="width:240px">
+        <div class="dropdown-head"><div><b><%= user.name %></b><div class="tiny muted"><%= user.email %></div></div></div>
+        <div class="menu-list">
+          <a href="/profile"><i class="ri-user-3-line"></i> My profile</a>
+          <a href="/settings"><i class="ri-settings-3-line"></i> Settings</a>
+          <a href="/schedule"><i class="ri-calendar-2-line"></i> Schedule</a>
+          <form method="post" action="/logout"><button type="submit"><i class="ri-logout-box-r-line"></i> Log out</button></form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">

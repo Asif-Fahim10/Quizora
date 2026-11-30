@@ -1,0 +1,147 @@
+<%- include('../partials/top') %>
+<%
+  const pu = profileUser;
+  const isStudent = pu.role === 'student';
+  const viewerIsTeacher = user.role === 'teacher';
+  const showPrivate = isSelf || viewerIsTeacher;
+%>
+<section class="card profile-card mb-3">
+  <div class="profile-cover"><div class="pattern"></div></div>
+  <div class="profile-main">
+    <%- include('../partials/avatar', { u: pu, size: 'xl', extra: 'ring' }) %>
+    <div class="info">
+      <div class="row wrap" style="gap:.5rem"><h1><%= pu.name %></h1><span class="pill pill-primary"><i class="ri-<%= isStudent ? 'graduation-cap' : 'presentation' %>-line"></i> <%= isStudent ? 'Student' : 'Teacher' %></span><% if (pu.is_blocked) { %><span class="pill pill-danger">Blocked</span><% } %></div>
+      <% if (pu.bio) { %><p class="mb-0 mt-1" style="max-width:640px"><%= pu.bio %></p><% } %>
+      <div class="profile-tags">
+        <% if (showPrivate) { %><span><i class="ri-mail-line"></i> <%= pu.email %></span><% } %>
+        <% if (pu.roll_no) { %><span><i class="ri-hashtag"></i> Roll <%= pu.roll_no %></span><% } %>
+        <% if (pu.department) { %><span><i class="ri-book-open-line"></i> <%= pu.department %></span><% } %>
+        <% if (pu.institution) { %><span><i class="ri-building-line"></i> <%= pu.institution %></span><% } %>
+        <% if (showPrivate && pu.phone) { %><span><i class="ri-phone-line"></i> <%= pu.phone %></span><% } %>
+        <span><i class="ri-calendar-line"></i> Joined <%= h.fmtDay(pu.created_at) %></span>
+        <% if (showPrivate && pu.last_login) { %><span><i class="ri-pulse-line"></i> Active <%= h.timeAgo(pu.last_login) %></span><% } %>
+      </div>
+    </div>
+    <div class="row wrap no-print">
+      <% if (isSelf) { %>
+        <a class="btn btn-primary" href="/settings"><i class="ri-edit-line"></i> Edit profile</a>
+      <% } else if (viewerIsTeacher && isStudent) { %>
+        <form method="post" action="/teacher/users/<%= pu.id %>/reset-password" data-confirm="Set a temporary password for <%= pu.name %>?"><input type="hidden" name="back" value="/profile/<%= pu.id %>"><button class="btn btn-ghost"><i class="ri-key-2-line"></i> Reset password</button></form>
+        <form method="post" action="/teacher/users/<%= pu.id %>/block"><input type="hidden" name="back" value="/profile/<%= pu.id %>"><button class="btn <%= pu.is_blocked ? 'btn-primary' : 'btn-danger' %>"><i class="ri-<%= pu.is_blocked ? 'checkbox-circle' : 'forbid' %>-line"></i> <%= pu.is_blocked ? 'Unblock' : 'Block' %></button></form>
+      <% } %>
+    </div>
+  </div>
+  <div class="profile-stats">
+    <% if (isStudent) { %>
+      <div><b><%= stats.submitted %></b><span>Quizzes done</span></div>
+      <div><b class="grad-text"><%= stats.avg %>%</b><span>Average</span></div>
+      <div><b><%= stats.best %>%</b><span>Best score</span></div>
+      <div><b><%= stats.passed %></b><span>Passed</span></div>
+      <div><b><%= stats.classes %></b><span>Classes</span></div>
+    <% } else { %>
+      <div><b><%= stats.classes %></b><span>Classes</span></div>
+      <div><b><%= stats.students %></b><span>Students</span></div>
+      <div><b><%= stats.quizzes %></b><span>Quizzes</span></div>
+      <div><b><%= stats.submissions %></b><span>Submissions</span></div>
+      <div><b class="grad-text"><%= stats.avg %>%</b><span>Class average</span></div>
+    <% } %>
+  </div>
+</section>
+
+<% if (isStudent) { %>
+  <div class="grid grid-2 mb-3" style="align-items:start">
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-line-chart-line"></i> Performance</h3></div>
+      <% if (stats.chart.length) { %><div class="chart-box"><canvas id="perfChart"></canvas></div>
+      <% } else { %><div class="empty"><div class="ei"><i class="ri-line-chart-line"></i></div><p class="mb-0">No graded quizzes yet.</p></div><% } %>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-award-line"></i> Badges</h3><span class="pill pill-primary"><%= stats.badges.filter(b => b.earned).length %>/<%= stats.badges.length %></span></div>
+      <div class="badges">
+        <% stats.badges.forEach(b => { %>
+          <div class="badge-item <%= b.earned ? '' : 'locked' %>" title="<%= b.desc %>"><div class="bi"><i class="<%= b.icon %>"></i></div><div class="bn"><%= b.name %></div><div class="bd"><%= b.desc %></div></div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start" id="profLayout">
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-team-line"></i> Classes</h3></div>
+      <% if (!classes.length) { %><p class="muted small mb-0">Not in any class yet.</p><% } %>
+      <div class="list">
+        <% classes.forEach(c => { %>
+          <a class="list-item c-<%= c.color %>" href="/<%= viewerIsTeacher ? 'teacher' : 'student' %>/classes/<%= c.id %>">
+            <span class="li-icon"><i class="ri-book-2-line"></i></span>
+            <span class="grow"><span class="li-title truncate" style="display:block"><%= c.name %></span><span class="li-sub"><%= c.teacher_name %></span></span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+    <div class="card flush">
+      <div class="card-head" style="padding:1.2rem 1.25rem 0"><h3><i class="ri-history-line"></i> Quiz history</h3><span class="small muted"><%= stats.attempts.length %> attempts</span></div>
+      <% if (!stats.attempts.length) { %><p class="muted small" style="padding:0 1.25rem 1.25rem">No submissions yet.</p><% } else { %>
+      <div class="table-wrap"><table class="table responsive">
+        <thead><tr><th>Quiz</th><th>Score</th><th>Submitted</th><th></th></tr></thead>
+        <tbody>
+        <% stats.attempts.slice(0, 30).forEach(a => { const show = viewerIsTeacher || a.visible; %>
+          <tr>
+            <td class="main-cell"><b style="display:block"><%= a.title %></b><span class="tiny muted"><%= a.class_name %><%= a.is_late ? ' · late' : '' %><%= a.tab_switches ? ' · left tab ' + a.tab_switches + '×' : '' %></span></td>
+            <td data-label="Score"><% if (a.needs_grading) { %><span class="pill pill-warn">Being graded</span><% } else if (show) { %><span class="pill pill-<%= h.tone(a.pct) %>"><%= h.fmtScore(a.score) %>/<%= h.fmtScore(a.max_score) %> · <%= a.pct %>%</span><% } else { %><span class="pill"><i class="ri-eye-off-line"></i> Hidden</span><% } %></td>
+            <td data-label="Submitted" class="small"><%= h.fmtDate(a.submitted_at) %></td>
+            <td data-label=""><% if (viewerIsTeacher) { %><a class="btn btn-ghost btn-sm" href="/teacher/attempts/<%= a.id %>">Open</a><% } else if (isSelf) { %><a class="btn btn-ghost btn-sm" href="/student/attempts/<%= a.id %>">Review</a><% } %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </div>
+  </div>
+  <style>@media (max-width: 960px) { #profLayout { grid-template-columns: minmax(0, 1fr) !important; } }</style>
+<% } else { %>
+  <div class="grid grid-2" style="align-items:start">
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-team-line"></i> Classes</h3></div>
+      <% if (!classes.length) { %><p class="muted small mb-0">No classes yet.</p><% } %>
+      <div class="list">
+        <% classes.forEach(c => { %>
+          <a class="list-item c-<%= c.color %>" href="<%= isSelf ? '/teacher/classes/' + c.id : '#' %>">
+            <span class="li-icon"><i class="ri-book-2-line"></i></span>
+            <span class="grow"><span class="li-title truncate" style="display:block"><%= c.name %></span><span class="li-sub"><%= c.subject || 'General' %> · <%= c.members %> students</span></span>
+            <% if (isSelf) { %><span class="code-chip"><%= c.join_code %></span><% } %>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3><i class="ri-bar-chart-2-line"></i> Recent quiz averages</h3></div>
+      <% if (stats.chart.length) { %><div class="chart-box"><canvas id="perfChart"></canvas></div>
+      <% } else { %><p class="muted small mb-0">No results yet.</p><% } %>
+      <% if (recentQuizzes.length) { %>
+        <hr>
+        <div class="list">
+          <% recentQuizzes.forEach(q => { %>
+            <div class="list-item"><span class="grow"><span class="li-title truncate" style="display:block"><%= q.title %></span><span class="li-sub"><%= q.class_name %></span></span><%- include('../partials/state_pill', { st: h.quizState(q) }) %></div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+<% } %>
+
+<% if (stats.chart.length) { %>
+<script type="application/json" id="perfData"><%- h.json(stats.chart) %></script>
+<script src="/vendor/chart/chart.umd.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var d = JSON.parse(document.getElementById('perfData').textContent);
+    var isLine = <%= isStudent ? 'true' : 'false' %>;
+    QZ.chart('perfChart', {
+      type: isLine ? 'line' : 'bar',
+      data: { labels: d.map(function (x) { return x.label; }), datasets: [{ label: 'Score %', data: d.map(function (x) { return x.value; }), fill: isLine, tension: .35, pointRadius: 5, borderRadius: 10, maxBarThickness: 40 }] },
+      options: { scales: { y: { min: 0, max: 100, ticks: { callback: function (v) { return v + '%'; } } } } }
+    });
+  });
+</script>
+<% } %>
+<%- include('../partials/bottom') %>

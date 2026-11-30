@@ -1,0 +1,45 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div><h1>Classes</h1><p>Students join a class with its code. Quizzes are visible only to that class.</p></div>
+  <button class="btn btn-primary" type="button" data-toggle-target="#newClass"><i class="ri-add-line"></i> New class</button>
+</div>
+
+<div class="card mb-3 <%= classes.length ? 'hidden' : '' %>" id="newClass">
+  <div class="card-head"><h3><i class="ri-team-line"></i> Create a class</h3></div>
+  <form method="post" action="/teacher/classes">
+    <div class="grid grid-2" style="gap:0 1rem">
+      <div class="field"><label>Class name</label><input name="name" placeholder="e.g. HSC Physics — Batch A" required maxlength="120"></div>
+      <div class="field"><label>Subject</label><input name="subject" placeholder="e.g. Physics" maxlength="120"></div>
+    </div>
+    <div class="field"><label>Description <span class="muted">(optional)</span></label><textarea name="description" rows="2" placeholder="What is this class about?"></textarea></div>
+    <div class="field">
+      <label>Colour</label>
+      <div class="color-pick">
+        <% h.CLASS_COLORS.forEach((c, i) => { %>
+          <input type="radio" name="color" id="col-<%= c %>" value="<%= c %>" <%= i === 0 ? 'checked' : '' %>><label for="col-<%= c %>" class="c-<%= c %>" title="<%= c %>"></label>
+        <% }) %>
+      </div>
+    </div>
+    <button class="btn btn-primary" type="submit"><i class="ri-check-line"></i> Create class</button>
+  </form>
+</div>
+
+<% if (!classes.length) { %>
+  <div class="card"><div class="empty"><div class="ei"><i class="ri-team-line"></i></div><h3>No classes yet</h3><p>Create your first class above, then share its join code with students.</p></div></div>
+<% } else { %>
+  <div class="grid grid-auto stagger">
+    <% classes.forEach(c => { %>
+      <a class="card class-card hover c-<%= c.color %>" href="/teacher/classes/<%= c.id %>">
+        <div class="cc-top">
+          <div class="cc-title"><%= c.name %></div>
+          <div class="cc-sub"><%= c.subject || 'General' %></div>
+        </div>
+        <div class="cc-body">
+          <span class="small muted"><i class="ri-user-3-line"></i> <%= c.members %> students · <i class="ri-file-list-3-line"></i> <%= c.quizzes %> quizzes</span>
+          <span class="code-chip"><%= c.join_code %></span>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('../partials/bottom') %>

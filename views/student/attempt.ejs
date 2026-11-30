@@ -1,0 +1,73 @@
+<%- include('../partials/top') %>
+<% const passed = p >= attempt.pass_percent; const dur = (h.toDate(attempt.submitted_at) - h.toDate(attempt.started_at)) / 1000; %>
+<div class="breadcrumb"><a href="/student/results">Results</a><i class="ri-arrow-right-s-line"></i><a href="/student/quizzes/<%= attempt.quiz_id %>"><%= attempt.title %></a><i class="ri-arrow-right-s-line"></i><span>Attempt <%= attempt.attempt_number %></span></div>
+
+<section class="card mb-3" style="padding:1.6rem">
+  <div class="row wrap" style="gap:1.75rem">
+    <% if (visible && !attempt.needs_grading) { %>
+      <div class="ring-score <%= h.tone(p) %>" style="--p:<%= p %>;--size:150px"><div><div class="v"><%= p %>%</div><div class="l"><%= h.fmtScore(attempt.score) %> / <%= h.fmtScore(attempt.max_score) %></div></div></div>
+    <% } else { %>
+      <div class="ring-score" style="--p:100;--col:var(--border);--size:150px"><div><div class="v" style="font-size:2rem"><i class="ri-<%= visible ? 'quill-pen-line' : 'eye-off-line' %>"></i></div><div class="l"><%= visible ? 'Being graded' : 'Results hidden' %></div></div></div>
+    <% } %>
+    <div class="grow" style="min-width:240px">
+      <h1 class="mb-1"><%= attempt.title %></h1>
+      <% if (visible && !attempt.needs_grading) { %>
+        <h3 class="<%= passed ? '' : '' %>" style="color:<%= passed ? 'var(--success)' : 'var(--danger)' %>"><%= passed ? (p === 100 ? '🏆 Perfect score!' : p >= 80 ? '🎉 Excellent work — you passed!' : '✅ You passed!') : '📚 Not quite — keep practising!' %></h3>
+      <% } else if (!visible) { %>
+        <p class="muted">Submitted ✅ Your score will appear <%= attempt.show_results === 'after_deadline' ? 'after the deadline (' + h.fmtDate(attempt.end_time) + ')' : 'when your teacher releases the results' %>. You'll get a notification.</p>
+      <% } else { %>
+        <p class="muted">Some short answers are waiting for your teacher to grade them. Your current score is <b><%= h.fmtScore(attempt.score) %>/<%= h.fmtScore(attempt.max_score) %></b>.</p>
+      <% } %>
+      <div class="row wrap" style="gap:.4rem">
+        <span class="pill"><i class="ri-calendar-line"></i> <%= h.fmtDate(attempt.submitted_at) %></span>
+        <span class="pill"><i class="ri-hourglass-line"></i> <%= h.duration(dur) %></span>
+        <% if (attempt.is_late) { %><span class="pill pill-late">Late</span><% } %>
+        <% if (attempt.auto_submitted) { %><span class="pill"><i class="ri-timer-line"></i> Auto-submitted</span><% } %>
+        <span class="pill">Pass mark <%= attempt.pass_percent %>%</span>
+      </div>
+    </div>
+    <div class="row wrap no-print">
+      <a class="btn btn-ghost" href="/student/quizzes/<%= attempt.quiz_id %>"><i class="ri-arrow-left-line"></i> Quiz</a>
+      <a class="btn btn-primary" href="/student/dashboard"><i class="ri-home-5-line"></i> Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<% if (visible) { %>
+  <div class="stack">
+  <% questions.forEach((q, i) => {
+       const a = byQ.get(q.id) || {};
+       const sel = String(a.selected_options || '').split(',').map(Number);
+       const pending = a.points_awarded === null || a.points_awarded === undefined;
+       const st = pending ? (q.type === 'short' && a.answer_text ? 'pending' : '') : (Number(a.points_awarded) >= q.points ? 'correct' : 'wrong');
+  %>
+    <div class="card review-q <%= st %>">
+      <div class="row-between mb-1">
+        <span class="q-num">Question <%= i + 1 %></span>
+        <% if (st === 'pending') { %><span class="pill pill-warn"><i class="ri-quill-pen-line"></i> Awaiting grade</span>
+        <% } else { %><span class="pill pill-<%= st === 'correct' ? 'good' : Number(a.points_awarded) > 0 ? 'mid' : 'bad' %>"><i class="ri-<%= st === 'correct' ? 'check' : 'close' %>-line"></i> <%= h.fmtScore(a.points_awarded) %> / <%= h.fmtScore(q.points) %></span><% } %>
+      </div>
+      <div class="q-text" style="margin:.3rem 0 1rem;font-size:1.02rem"><%= q.question_text %></div>
+      <% if (q.type === 'short') { %>
+        <div class="label mb-1">Your answer</div>
+        <div class="answer-box"><%= a.answer_text || '— no answer —' %></div>
+        <% if (q.model_answer && st !== 'correct') { %><div class="small mt-1"><span class="muted">Accepted answer:</span> <b style="color:var(--success)"><%= q.model_answer.split('|')[0] %></b></div><% } %>
+      <% } else { %>
+        <div class="options">
+          <% q.options.forEach((o, j) => { const picked = sel.includes(o.id); %>
+            <div class="option static <%= o.is_correct ? 'is-correct' : picked ? 'is-wrong' : '' %>">
+              <span class="key"><%= q.type === 'truefalse' ? (j === 0 ? 'T' : 'F') : String.fromCharCode(65 + j) %></span><span class="grow"><%= o.option_text %></span>
+              <% if (picked) { %><span class="tiny bold">Your answer</span><% } %>
+              <% if (o.is_correct) { %><i class="ri-checkbox-circle-fill" style="color:var(--success);font-size:1.2rem"></i><% } %>
+            </div>
+          <% }) %>
+        </div>
+        <% if (!a.selected_options) { %><div class="small muted mt-1">You skipped this question.</div><% } %>
+      <% } %>
+      <% if (q.explanation) { %><div class="explain"><i class="ri-lightbulb-flash-line"></i> <b>Explanation:</b> <%= q.explanation %></div><% } %>
+      <% if (a.feedback) { %><div class="explain" style="background:var(--grad-soft);border-color:var(--border)"><i class="ri-chat-quote-line"></i> <b>Teacher's feedback:</b> <%= a.feedback %></div><% } %>
+    </div>
+  <% }) %>
+  </div>
+<% } %>
+<%- include('../partials/bottom') %>
